@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN
+  COBRADOR
+}
+
+enum EstadoCredito {
+  PENDIENTE
+  PARCIAL
+  PAGADO
+  EN_MORA
+  CASTIGADO
+}
+
+enum EstadoCuota {
+  PENDIENTE
+  PAGADA
+  VENCIDA
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TRANSFERENCIA
+  TARJETA
+  OTRO
+}
+
+model Usuario {
+  id           Int       @id @default(autoincrement())
+  nombre       String
+  email        String    @unique
+  passwordHash String
+  rol          Rol       @default(COBRADOR)
+  activo       Boolean   @default(true)
+  creadoEn     DateTime  @default(now())
+  creditos     Credito[]
+  abonos       Abono[]
+}
+
+model Cliente {
+  id        Int       @id @default(autoincrement())
+  nombre    String
+  documento String    @unique
+  telefono  String?
+  direccion String?
+  notas     String?
+  activo    Boolean   @default(true)
+  creadoEn  DateTime  @default(now())
+  creditos  Credito[]
+}
+
+model Credito {
+  id                Int            @id @default(autoincrement())
+  clienteId         Int
+  cliente           Cliente        @relation(fields: [clienteId], references: [id])
+  montoCapital      Int
+  interesPorcentaje Float?
+  montoInteres      Int            @default(0)
+  montoTotal        Int
+  fechaInicio       DateTime
+  numeroCuotas      Int            @default(1)
+  estado            EstadoCredito  @default(PENDIENTE)
+  fechaCastigo      DateTime?
+  creadoPorId       Int
+  creadoPor         Usuario        @relation(fields: [creadoPorId], references: [id])
+  creadoEn          DateTime       @default(now())
+  cuotas            Cuota[]
+  abonos            Abono[]
+
+  @@index([clienteId])
+  @@index([estado])
+}
+
+model Cuota {
+  id               Int         @id @default(autoincrement())
+  creditoId        Int
+  credito          Credito     @relation(fields: [creditoId], references: [id])
+  numero           Int
+  monto            Int
+  fechaVencimiento DateTime
+  estado           EstadoCuota @default(PENDIENTE)
+
+  @@unique([creditoId, numero])
+  @@index([creditoId])
+}
+
+model Abono {
+  id              Int        @id @default(autoincrement())
+  creditoId       Int
+  credito         Credito    @relation(fields: [creditoId], references: [id])
+  monto           Int
+  fecha           DateTime
+  metodoPago      MetodoPago @default(EFECTIVO)
+  referencia      String?
+  nota            String?
+  registradoPorId Int
+  registradoPor   Usuario    @relation(fields: [registradoPorId], references: [id])
+  creadoEn        DateTime   @default(now())
+
+  @@index([creditoId])
+  @@index([fecha])
+}
+
+model Auditoria {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int?
+  accion    String
+  entidad   String
+  entidadId Int?
+  detalle   String?
+  fecha     DateTime @default(now())
+
+  @@index([entidad, entidadId])
+}
