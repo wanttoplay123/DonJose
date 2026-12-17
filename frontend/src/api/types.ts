@@ -1,0 +1,180 @@
+export type Rol = 'ADMIN' | 'COBRADOR';
+export type EstadoCredito = 'PENDIENTE' | 'PARCIAL' | 'PAGADO' | 'EN_MORA' | 'CASTIGADO';
+export type EstadoCuota = 'PENDIENTE' | 'PAGADA' | 'VENCIDA';
+export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
+
+export interface Usuario {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: Rol;
+}
+
+export interface LoginRespuesta {
+  token: string;
+  usuario: Usuario;
+}
+
+export interface Cliente {
+  id: number;
+  nombre: string;
+  documento: string;
+  telefono: string | null;
+  direccion: string | null;
+  notas: string | null;
+  activo: boolean;
+  creadoEn: string;
+  creditosActivos?: number;
+  saldoPendiente?: number;
+}
+
+export interface MetaPagina {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPaginas: number;
+}
+
+export interface ListaRespuesta<T> {
+  data: T[];
+  meta: MetaPagina;
+}
+
+export interface CreditoListado {
+  id: number;
+  cliente: { id: number; nombre: string; documento: string };
+  montoCapital: number;
+  interesPorcentaje: number | null;
+  montoInteres: number;
+  montoTotal: number;
+  fechaInicio: string;
+  numeroCuotas: number;
+  estado: EstadoCredito;
+  abonado: number;
+  saldo: number;
+  gananciaRealizada: number;
+  gananciaPendiente: number;
+  diasAtraso: number;
+  creadoEn: string;
+}
+
+export interface Cuota {
+  id: number;
+  numero: number;
+  monto: number;
+  fechaVencimiento: string;
+  estado: EstadoCuota;
+}
+
+export interface Abono {
+  id: number;
+  monto: number;
+  fecha: string;
+  metodoPago: MetodoPago;
+  referencia: string | null;
+  nota: string | null;
+  registradoPor: { id: number; nombre: string };
+  creadoEn?: string;
+}
+
+export interface ResumenCredito {
+  abonado: number;
+  saldo: number;
+  porcentajeCobrado: number;
+  gananciaRealizada: number;
+  gananciaPendiente: number;
+  capitalNoRecuperado: number;
+  perdidaRealizada: number;
+  perdidaPotencial: number;
+  diasAtraso: number;
+  estadoEfectivo: EstadoCredito;
+}
+
+export interface CreditoDetalle {
+  id: number;
+  cliente: Cliente;
+  montoCapital: number;
+  interesPorcentaje: number | null;
+  montoInteres: number;
+  montoTotal: number;
+  fechaInicio: string;
+  numeroCuotas: number;
+  estado: EstadoCredito;
+  fechaCastigo: string | null;
+  creadoEn: string;
+  creadoPor: { id: number; nombre: string };
+  cuotas: Cuota[];
+  abonos: Abono[];
+  resumen: ResumenCredito;
+}
+
+export interface ResumenFinanciero {
+  generadoEn: string;
+  capitalPrestado: number;
+  totalPorCobrar: number;
+  totalAbonado: number;
+  carteraPendiente: number;
+  gananciaRealizada: number;
+  gananciaPotencial: number;
+  perdidaRealizada: number;
+  perdidaPotencial: number;
+  balance: number;
+  utilidadProyectada: number;
+  creditosActivos: number;
+  clientesEnMora: number;
+  abonosDelMes: number;
+  abonosPorMes: { mes: string; etiqueta: string; total: number }[];
+  carteraPorEstado: { estado: EstadoCredito; cantidad: number; saldo: number }[];
+}
+
+export interface FilaAbonoReporte {
+  id: number | null;
+  fecha: string | null;
+  cliente: string;
+  documento: string;
+  creditoId: number | null;
+  monto: number;
+  metodoPago: string;
+  referencia: string;
+  nota: string;
+  registradoPor: string;
+}
+
+export interface ReporteAbonos {
+  generadoEn: string;
+  filas: FilaAbonoReporte[];
+  totales: FilaAbonoReporte;
+}
+
+export interface FilaGanancias {
+  creditoId: number | null;
+  cliente: string;
+  capital: number;
+  interes: number;
+  total: number;
+  abonado: number;
+  saldo: number;
+  gananciaRealizada: number;
+  gananciaPendiente: number;
+  perdidaRealizada: number;
+  perdidaPotencial: number;
+  estado: string;
+}
+
+export interface ReporteGanancias {
+  generadoEn: string;
+  resumen: {
+    capitalPrestado: number;
+    totalPorCobrar: number;
+    totalAbonado: number;
+    carteraPendiente: number;
+    gananciaRealizada: number;
+    gananciaPotencial: number;
+    perdidaRealizada: number;
+    perdidaPotencial: number;
+    balance: number;
+    utilidadProyectada: number;
+  };
+  filas: FilaGanancias[];
+  totales: FilaGanancias;
+}

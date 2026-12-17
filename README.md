@@ -64,9 +64,9 @@ cd frontend && npm run build
 
 ## Estado
 
-- [x] **Fase 0 — Setup:** monorepo, TypeScript estricto, Prisma + SQLite (`db/dev.db`), seed de ejemplo, API con `/api/health`, SPA base con chequeo de conexión, 7 tests pasando.
-- [ ] **Fase 1 — Auth + Clientes**
-- [ ] **Fase 2 — Créditos y cuotas**
-- [ ] **Fase 3 — Abonos**
-- [ ] **Fase 4 — Reportes y finanzas**
-- [ ] **Fase 5 — Calidad y deploy**
+- [x] **Fase 0 — Setup:** monorepo, TypeScript estricto, Prisma + SQLite (`db/dev.db`), seed de ejemplo.
+- [x] **Fase 1 — Auth + Clientes:** login JWT, roles ADMIN/COBRADOR, CRUD de clientes con búsqueda, paginación y borrado lógico.
+- [x] **Fase 2 — Créditos y cuotas:** creación con interés adicional (monto fijo congelado), generación de cuotas, detalle con progreso.
+- [x] **Fase 3 — Abonos:** registro transaccional con validación de sobrepago, recálculo de saldo, cuotas y estados; castigo de créditos (ADMIN).
+- [x] **Fase 4 — Reportes y finanzas:** dashboard de cartera y ganancias/pérdidas, reportes de cartera, abonos, morosos, estado de cuenta y resumen financiero, **descarga en CSV y PDF**.
+- [ ] **Fase 5 — Calidad y deploy:** tests automáticos listos (33); pendiente despliegue a producción (Vercel/Render/Neon) y backups automáticos.

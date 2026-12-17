@@ -78,6 +78,6 @@ Todos aceptan `formato=csv|pdf|json` (por defecto `json` para la UI).
 
 1. Un abono **nunca** genera ganancia mayor al interés del crédito.
 2. Créditos `CASTIGADO` no siguen sumando ganancia potencial.
-3. Si un crédito castigado se recupera después, se registra el abono y la pérdida realizada se ajusta automáticamente.
+3. Un crédito castigado no admite nuevos abonos; la pérdida realizada queda registrada al momento del castigo.
 4. Los reportes por rango de fechas filtran por `abono.fecha`, no por `creadoEn`.
 5. Redondeo: siempre al peso más cercano (`Math.round` sobre centavos) y el ajuste se aplica una sola vez al total del crédito.
