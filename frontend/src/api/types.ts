@@ -161,6 +161,54 @@ export interface FilaGanancias {
   estado: string;
 }
 
+export interface EstadoCreditoCliente {
+  id: number;
+  fechaInicio: string;
+  montoCapital: number;
+  montoInteres: number;
+  montoTotal: number;
+  numeroCuotas: number;
+  estado: EstadoCredito;
+  abonado: number;
+  saldo: number;
+  gananciaRealizada: number;
+  gananciaPendiente: number;
+  diasAtraso: number;
+}
+
+export interface AbonoEstadoCuenta {
+  id: number;
+  fecha: string;
+  creditoId: number;
+  monto: number;
+  metodoPago: MetodoPago;
+  referencia: string;
+  nota: string;
+  registradoPor: string;
+}
+
+export interface EstadoCuenta {
+  generadoEn: string;
+  cliente: {
+    id: number;
+    nombre: string;
+    documento: string;
+    telefono: string;
+    direccion: string;
+    notas: string;
+  };
+  creditos: EstadoCreditoCliente[];
+  abonos: AbonoEstadoCuenta[];
+  totales: {
+    capital: number;
+    intereses: number;
+    total: number;
+    abonado: number;
+    saldo: number;
+    gananciaRealizada: number;
+  };
+}
+
 export interface ReporteGanancias {
   generadoEn: string;
   resumen: {

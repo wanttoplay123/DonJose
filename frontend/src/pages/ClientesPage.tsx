@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { apiRequest, descargarArchivo } from '../api/client';
 import type { Cliente, ListaRespuesta } from '../api/types';
 import { Modal } from '../components/Modal';
@@ -196,7 +197,12 @@ export function ClientesPage() {
               {(consulta.data?.data ?? []).map((cliente) => (
                 <tr key={cliente.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{cliente.nombre}</p>
+                    <Link
+                      to={`/clientes/${cliente.id}`}
+                      className="font-medium text-slate-900 underline-offset-2 hover:underline"
+                    >
+                      {cliente.nombre}
+                    </Link>
                     <p className="text-xs text-slate-500">CC {cliente.documento}</p>
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
@@ -209,6 +215,13 @@ export function ClientesPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap justify-end gap-1.5">
+                      <Link
+                        to={`/clientes/${cliente.id}`}
+                        className={`${btnPequeno} border-slate-900 !bg-slate-900 !text-white hover:!bg-slate-800`}
+                        title="Ver deudas del cliente y registrar abonos"
+                      >
+                        Ver cuenta / Abonar
+                      </Link>
                       <button
                         type="button"
                         className={btnPequeno}

@@ -37,7 +37,7 @@ sistema-abonos/
 cd backend
 npm install
 npm run prisma:migrate   # crea db/dev.db
-npm run seed             # datos de ejemplo
+npm run seed             # limpia y crea los 6 casos de ejemplo (todos los estados)
 npm run dev
 
 # Frontend (puerto 5173, /api proxied al backend)
@@ -54,6 +54,19 @@ Abrí http://localhost:5173
 |---|---|---|
 | `admin@abonos.co` | `Admin123*` | ADMIN |
 | `cobrador@abonos.co` | `Cobrador123*` | COBRADOR |
+
+### Datos de ejemplo (`npm run seed` borra todo y crea 6 casos)
+
+| Cliente | Crédito | Estado resultante | Cubre |
+|---|---|---|---|
+| María Gómez | $1.000.000 + 20% ($200.000), 4 cuotas, 2 abonos | PARCIAL | interés por porcentaje y abonos parciales |
+| Carlos Pérez | $500.000 + 15% ($75.000), 3 cuotas, abono $100.000, mora > 90 días | EN_MORA | pérdida potencial |
+| Ana Rodríguez | $800.000 + 25% ($200.000), abono $200.000, castigado | CASTIGADO | pérdida realizada (capital no recuperado) |
+| Luis Martínez | $600.000 + 10% ($60.000), 6 cuotas, sin abonos | PENDIENTE | crédito nuevo sin pagos |
+| Sofía Herrera | $300.000, interés 0%, 1 cuota, pago total | PAGADO | crédito sin interés |
+| Jorge Ramírez | $450.000 + interés manual $50.000, 3 cuotas, abono $166.667 | PARCIAL | interés manual y cuotas no exactas |
+
+`npm run db:reset` (en `backend/`) borra la base, reaplica migraciones y deja las tablas vacías; después ejecutar `npm run seed`.
 
 ### Tests y build
 
