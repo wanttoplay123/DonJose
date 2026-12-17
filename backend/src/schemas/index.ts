@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esFechaCalendarioValida } from '../utils/periodos';
 
 const textoOpcional = (max: number) =>
   z
@@ -10,6 +11,9 @@ const textoOpcional = (max: number) =>
     .transform((v) => (v === '' ? null : v));
 
 const fechaISO = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Fecha inválida');
+const fechaCalendario = z
+  .string()
+  .refine(esFechaCalendarioValida, 'Fecha inválida (usa el formato YYYY-MM-DD)');
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Correo electrónico inválido'),
@@ -72,3 +76,46 @@ export const reporteRangoQuerySchema = z.object({
 export const estadoCuentaQuerySchema = z.object({
   formato: z.enum(['json', 'csv', 'pdf']).default('json'),
 });
+
+export const reporteGananciasQuerySchema = z
+  .object({
+    periodo: z
+      .enum(['todo', 'dia', 'semana', 'mes', 'trimestre', 'semestre', 'anio', 'personalizado'])
+      .optional(),
+    fecha: fechaCalendario.optional(),
+    desde: fechaCalendario.optional(),
+    hasta: fechaCalendario.optional(),
+    formato: z.enum(['json', 'csv', 'pdf']).default('json'),
+  })
+  .superRefine((valor, ctx) => {
+    const periodo = valor.periodo ?? (valor.desde || valor.hasta ? 'personalizado' : 'todo');
+    if (periodo !== 'personalizado') return;
+
+    if (!valor.desde) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['desde'],
+        message: 'Indica la fecha desde del rango personalizado.',
+      });
+    }
+    if (!valor.hasta) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['hasta'],
+        message: 'Indica la fecha hasta del rango personalizado.',
+      });
+    }
+    if (valor.desde && valor.hasta && valor.desde > valor.hasta) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['hasta'],
+        message: 'La fecha hasta no puede ser anterior a la fecha desde.',
+      });
+    }
+  })
+  .transform((valor) => ({
+    ...valor,
+    periodo:
+      valor.periodo ??
+      (valor.desde || valor.hasta ? ('personalizado' as const) : ('todo' as const)),
+  }));

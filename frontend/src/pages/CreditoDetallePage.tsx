@@ -14,7 +14,7 @@ import {
   formatFechaHora,
   formatPorcentaje,
 } from '../lib/format';
-import { btnPequeno, btnPrimario, btnSecundario, cardClass } from '../lib/ui';
+import { btnPequeno, btnPrimario, btnSecundario, cardClass, cardPaddedClass } from '../lib/ui';
 
 export function CreditoDetallePage() {
   const { id } = useParams<{ id: string }>();
@@ -85,26 +85,29 @@ export function CreditoDetallePage() {
   const progreso = Math.min(100, Math.round(r.porcentajeCobrado * 100));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4 text-sm">
-        <Link to="/creditos" className="font-medium text-slate-500 hover:text-slate-800">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap items-center gap-x-4 text-sm">
+        <Link
+          to="/creditos"
+          className="inline-flex min-h-[44px] items-center font-medium text-slate-500 hover:text-slate-800"
+        >
           ← Volver a créditos
         </Link>
         <Link
           to={`/clientes/${c.cliente.id}`}
-          className="font-medium text-slate-500 hover:text-slate-800"
+          className="inline-flex min-h-[44px] items-center font-medium text-slate-500 hover:text-slate-800"
         >
           Ver cuenta del cliente →
         </Link>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between min-[480px]:gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Crédito #{c.id}</h1>
             <EstadoBadge estado={c.estado} />
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 break-words text-sm text-slate-600">
             {c.cliente.nombre} · CC {c.cliente.documento}
             {c.cliente.telefono ? ` · Tel. ${c.cliente.telefono}` : ''}
           </p>
@@ -112,26 +115,30 @@ export function CreditoDetallePage() {
             Inicio {formatFecha(c.fechaInicio)} · {c.numeroCuotas} cuota(s) · Registrado por {c.creadoPor.nombre}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 min-[480px]:flex min-[480px]:w-auto min-[480px]:flex-wrap">
           {puedeAbonar && (
-            <button type="button" className={btnPrimario} onClick={() => setModalAbierto(true)}>
+            <button
+              type="button"
+              className={`${btnPrimario} w-full min-[480px]:w-auto`}
+              onClick={() => setModalAbierto(true)}
+            >
               + Registrar abono
             </button>
           )}
           {c.estado !== 'PAGADO' && c.estado !== 'CASTIGADO' && (
             <button
               type="button"
-              className={btnPequeno}
+              className={`${btnPequeno} w-full min-[480px]:w-auto`}
               disabled={descargando !== ''}
               onClick={() => descargarEstadoCuenta('pdf')}
             >
-              {descargando === 'pdf' ? '…' : 'Estado de cuenta PDF'}
+              {descargando === 'pdf' ? 'Descargando…' : 'Estado de cuenta PDF'}
             </button>
           )}
           {usuario?.rol === 'ADMIN' && puedeAbonar && (
             <button
               type="button"
-              className={`${btnPequeno} !text-red-600 hover:!bg-red-50`}
+              className={`${btnPequeno} w-full !text-red-600 hover:!bg-red-50 min-[420px]:col-span-2 min-[480px]:col-span-1 min-[480px]:w-auto`}
               onClick={castigar}
             >
               Castigar crédito
@@ -144,31 +151,35 @@ export function CreditoDetallePage() {
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Capital</p>
-          <p className="mt-1 text-lg font-bold">{formatCOP(c.montoCapital)}</p>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Capital</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(c.montoCapital)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Interés</p>
-          <p className="mt-1 text-lg font-bold">{formatCOP(c.montoInteres)}</p>
+        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Interés</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(c.montoInteres)}</p>
           <p className="text-xs text-slate-500">{formatPorcentaje(c.interesPorcentaje)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total</p>
-          <p className="mt-1 text-lg font-bold">{formatCOP(c.montoTotal)}</p>
+        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Total</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(c.montoTotal)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Abonado</p>
-          <p className="mt-1 text-lg font-bold text-emerald-600">{formatCOP(r.abonado)}</p>
+        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Abonado</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums text-emerald-600 sm:text-lg">
+            {formatCOP(r.abonado)}
+          </p>
         </div>
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo</p>
-          <p className="mt-1 text-lg font-bold text-amber-600">{formatCOP(r.saldo)}</p>
+        <div className="col-span-2 min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:col-span-1 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Saldo</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums text-amber-600 sm:text-lg">
+            {formatCOP(r.saldo)}
+          </p>
         </div>
       </section>
 
-      <section className={cardClass}>
+      <section className={cardPaddedClass}>
         <div className="flex items-center justify-between text-sm">
           <span className="font-medium text-slate-700">Progreso de pago</span>
           <span className="font-semibold text-slate-900">{progreso}%</span>
@@ -176,88 +187,150 @@ export function CreditoDetallePage() {
         <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progreso}%` }} />
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Ganancia realizada</p>
-            <p className="font-semibold text-emerald-600">{formatCOP(r.gananciaRealizada)}</p>
+            <p className="break-words text-sm font-semibold tabular-nums text-emerald-600 sm:text-base">
+              {formatCOP(r.gananciaRealizada)}
+            </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Ganancia pendiente</p>
-            <p className="font-semibold text-blue-600">{formatCOP(r.gananciaPendiente)}</p>
+            <p className="break-words text-sm font-semibold tabular-nums text-blue-600 sm:text-base">
+              {formatCOP(r.gananciaPendiente)}
+            </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Pérdida realizada</p>
-            <p className="font-semibold text-red-600">{formatCOP(r.perdidaRealizada)}</p>
+            <p className="break-words text-sm font-semibold tabular-nums text-red-600 sm:text-base">
+              {formatCOP(r.perdidaRealizada)}
+            </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Pérdida potencial</p>
-            <p className="font-semibold text-amber-600">{formatCOP(r.perdidaPotencial)}</p>
+            <p className="break-words text-sm font-semibold tabular-nums text-amber-600 sm:text-base">
+              {formatCOP(r.perdidaPotencial)}
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <article className={`${cardClass} overflow-x-auto p-0`}>
-          <h2 className="border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700">
+      <section className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <article className={`${cardClass} overflow-hidden`}>
+          <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 sm:px-5">
             Cuotas ({c.cuotas.length})
           </h2>
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-2">#</th>
-                <th className="px-4 py-2">Vencimiento</th>
-                <th className="px-4 py-2 text-right">Monto</th>
-                <th className="px-4 py-2">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {c.cuotas.map((cuota) => (
-                <tr key={cuota.id}>
-                  <td className="px-4 py-2 font-medium">{cuota.numero}</td>
-                  <td className="px-4 py-2">{formatFecha(cuota.fechaVencimiento)}</td>
-                  <td className="px-4 py-2 text-right">{formatCOP(cuota.monto)}</td>
-                  <td className="px-4 py-2">
+          <div className="divide-y divide-slate-100 md:hidden">
+            {c.cuotas.map((cuota) => (
+              <div key={cuota.id} className="flex items-start justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">Cuota #{cuota.numero}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Vence {formatFecha(cuota.fechaVencimiento)}
+                  </p>
+                  <div className="mt-1.5">
                     <EstadoBadge estado={cuota.estado} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </article>
-
-        <article className={`${cardClass} overflow-x-auto p-0`}>
-          <h2 className="border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700">
-            Abonos ({c.abonos.length})
-          </h2>
-          {c.abonos.length === 0 ? (
-            <p className="p-5 text-sm text-slate-500">Todavía no hay abonos registrados.</p>
-          ) : (
+                  </div>
+                </div>
+                <p className="shrink-0 text-sm font-bold tabular-nums text-slate-900">
+                  {formatCOP(cuota.monto)}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-2">Fecha</th>
+                  <th className="px-4 py-2">#</th>
+                  <th className="px-4 py-2">Vencimiento</th>
                   <th className="px-4 py-2 text-right">Monto</th>
-                  <th className="px-4 py-2">Método</th>
-                  <th className="px-4 py-2">Registró</th>
+                  <th className="px-4 py-2">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {c.abonos.map((abono) => (
-                  <tr key={abono.id}>
+                {c.cuotas.map((cuota) => (
+                  <tr key={cuota.id}>
+                    <td className="px-4 py-2 font-medium">{cuota.numero}</td>
+                    <td className="px-4 py-2">{formatFecha(cuota.fechaVencimiento)}</td>
+                    <td className="px-4 py-2 text-right">{formatCOP(cuota.monto)}</td>
                     <td className="px-4 py-2">
-                      <p>{formatFecha(abono.fecha)}</p>
-                      {abono.referencia && <p className="text-xs text-slate-500">Ref: {abono.referencia}</p>}
-                    </td>
-                    <td className="px-4 py-2 text-right font-medium">{formatCOP(abono.monto)}</td>
-                    <td className="px-4 py-2">{ETIQUETAS_METODO[abono.metodoPago] ?? abono.metodoPago}</td>
-                    <td className="px-4 py-2 text-xs text-slate-600">
-                      <p>{abono.registradoPor.nombre}</p>
-                      {abono.creadoEn && <p className="text-slate-400">{formatFechaHora(abono.creadoEn)}</p>}
+                      <EstadoBadge estado={cuota.estado} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        </article>
+
+        <article className={`${cardClass} overflow-hidden`}>
+          <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 sm:px-5">
+            Abonos ({c.abonos.length})
+          </h2>
+          {c.abonos.length === 0 ? (
+            <p className="p-4 text-sm text-slate-500 sm:p-5">Todavía no hay abonos registrados.</p>
+          ) : (
+            <>
+              <div className="divide-y divide-slate-100 md:hidden">
+                {c.abonos.map((abono) => (
+                  <article key={abono.id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-slate-500">{formatFecha(abono.fecha)}</p>
+                        <p className="mt-0.5 text-sm text-slate-700">
+                          {ETIQUETAS_METODO[abono.metodoPago] ?? abono.metodoPago}
+                        </p>
+                        {abono.referencia && (
+                          <p className="break-words text-xs text-slate-500">Ref: {abono.referencia}</p>
+                        )}
+                      </div>
+                      <p className="shrink-0 text-base font-bold tabular-nums text-slate-900">
+                        {formatCOP(abono.monto)}
+                      </p>
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      Registró {abono.registradoPor.nombre}
+                      {abono.creadoEn ? ` · ${formatFechaHora(abono.creadoEn)}` : ''}
+                    </p>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2">Fecha</th>
+                      <th className="px-4 py-2 text-right">Monto</th>
+                      <th className="px-4 py-2">Método</th>
+                      <th className="px-4 py-2">Registró</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {c.abonos.map((abono) => (
+                      <tr key={abono.id}>
+                        <td className="px-4 py-2">
+                          <p>{formatFecha(abono.fecha)}</p>
+                          {abono.referencia && (
+                            <p className="text-xs text-slate-500">Ref: {abono.referencia}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-2 text-right font-medium">{formatCOP(abono.monto)}</td>
+                        <td className="px-4 py-2">
+                          {ETIQUETAS_METODO[abono.metodoPago] ?? abono.metodoPago}
+                        </td>
+                        <td className="px-4 py-2 text-xs text-slate-600">
+                          <p>{abono.registradoPor.nombre}</p>
+                          {abono.creadoEn && (
+                            <p className="text-slate-400">{formatFechaHora(abono.creadoEn)}</p>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </article>
       </section>

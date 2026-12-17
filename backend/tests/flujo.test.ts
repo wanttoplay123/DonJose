@@ -3,6 +3,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { app } from '../src/app';
 import { prisma } from '../src/config/prisma';
+import { fechaHoyBogota } from '../src/utils/periodos';
 
 const DOC_TEST = `TEST-${Date.now()}`;
 const EMAIL_ADMIN = 'test-admin@abonos.local';
@@ -256,5 +257,278 @@ describe('flujo completo: cliente → crédito con interés → abonos → repor
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('application/pdf');
     expect((res.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+  });
+
+  it('rechaza créditos con capital, interés o cuotas inválidas', async () => {
+    const casos = [
+      { montoCapital: 0, numeroCuotas: 1 },
+      { montoCapital: 100_000_000, interesPorcentaje: -1, numeroCuotas: 1 },
+      { montoCapital: 100_000_000, numeroCuotas: 0 },
+    ];
+    for (const caso of casos) {
+      const res = await request(app)
+        .post('/api/creditos')
+        .set('Authorization', `Bearer ${tokenCobrador}`)
+        .send({ clienteId, ...caso });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDACION');
+    }
+  });
+
+  it('crea un crédito con interés fijo manual sin porcentaje', async () => {
+    const res = await request(app)
+      .post('/api/creditos')
+      .set('Authorization', `Bearer ${tokenCobrador}`)
+      .send({
+        clienteId,
+        montoCapital: 20_000_000,
+        montoInteres: 3_000_000,
+        numeroCuotas: 2,
+        fechaInicio: new Date().toISOString(),
+      });
+    expect(res.status).toBe(201);
+    creditoIds.push(res.body.data.id);
+    expect(res.body.data.interesPorcentaje).toBeNull();
+    expect(res.body.data.montoInteres).toBe(3_000_000);
+    expect(res.body.data.montoTotal).toBe(23_000_000);
+    expect(res.body.data.cuotas.map((cuota: { monto: number }) => cuota.monto)).toEqual([11_500_000, 11_500_000]);
+    expect(res.body.data.estado).toBe('PENDIENTE');
+  });
+
+  it('clientes: el saldo pendiente coincide con el estado de cuenta', async () => {
+    const lista = await request(app)
+      .get(`/api/clientes?buscar=${encodeURIComponent(DOC_TEST)}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(lista.status).toBe(200);
+    const fila = lista.body.data.find((cliente: { documento: string }) => cliente.documento === DOC_TEST);
+    expect(fila).toBeTruthy();
+
+    const estado = await request(app)
+      .get(`/api/reportes/estado-cuenta/${clienteId}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(estado.status).toBe(200);
+    expect(fila.saldoPendiente).toBe(estado.body.data.totales.saldo);
+    expect(fila.saldoPendiente).toBe(78_000_000);
+    expect(fila.creditosActivos).toBe(1);
+  });
+
+  it('resumen financiero: balance y utilidad proyectada cuadran con sus fórmulas', async () => {
+    const res = await request(app)
+      .get('/api/reportes/resumen')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    const d = res.body.data;
+    expect(d.balance).toBe(d.gananciaRealizada - d.perdidaRealizada);
+    expect(d.utilidadProyectada).toBe(d.gananciaRealizada + d.gananciaPotencial - d.perdidaPotencial);
+    expect(d.carteraPendiente).toBe(d.totalPorCobrar - d.totalAbonado);
+  });
+
+  it('reporte de abonos: filtro por rango, totales y descargas CSV/PDF', async () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const rango = await request(app)
+      .get(`/api/reportes/abonos?formato=json&clienteId=${clienteId}&desde=${hoy}&hasta=${hoy}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(rango.status).toBe(200);
+    expect(rango.body.data.filas).toHaveLength(2);
+    expect(rango.body.data.totales.monto).toBe(120_000_000);
+    expect(
+      rango.body.data.filas.every((fila: { cliente: string }) => fila.cliente === 'Cliente Prueba'),
+    ).toBe(true);
+
+    const csv = await request(app)
+      .get(`/api/reportes/abonos?formato=csv&clienteId=${clienteId}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(csv.status).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.text).toContain('sep=;');
+    expect(csv.text).toContain('Cliente Prueba');
+    expect(csv.text).toContain('1200000');
+
+    const pdf = await request(app)
+      .get(`/api/reportes/abonos?formato=pdf&clienteId=${clienteId}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .buffer(true)
+      .parse(parseBinario);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+  });
+
+  it('todos los reportes descargan en CSV y PDF', async () => {
+    const rutasCsv = [
+      '/api/reportes/resumen?formato=csv',
+      '/api/reportes/cartera?formato=csv',
+      '/api/reportes/ganancias-perdidas?formato=csv',
+      `/api/reportes/estado-cuenta/${clienteId}?formato=csv`,
+      '/api/reportes/morosos?formato=csv&diasMinimos=0',
+    ];
+    for (const ruta of rutasCsv) {
+      const res = await request(app).get(ruta).set('Authorization', `Bearer ${tokenAdmin}`);
+      expect(res.status, ruta).toBe(200);
+      expect(res.headers['content-type'], ruta).toContain('text/csv');
+      expect(res.headers['content-disposition'], ruta).toContain('attachment');
+      expect(res.text, ruta).toContain('sep=;');
+    }
+
+    const rutasPdf = [
+      '/api/reportes/resumen?formato=pdf',
+      '/api/reportes/cartera?formato=pdf',
+      '/api/reportes/ganancias-perdidas?formato=pdf',
+      `/api/reportes/estado-cuenta/${clienteId}?formato=pdf`,
+      '/api/reportes/morosos?formato=pdf&diasMinimos=0',
+    ];
+    for (const ruta of rutasPdf) {
+      const res = await request(app)
+        .get(ruta)
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .buffer(true)
+        .parse(parseBinario);
+      expect(res.status, ruta).toBe(200);
+      expect(res.headers['content-type'], ruta).toContain('application/pdf');
+      expect(res.headers['content-disposition'], ruta).toContain('attachment');
+      const cuerpo = res.body as Buffer;
+      expect(cuerpo.length, ruta).toBeGreaterThan(500);
+      expect(cuerpo.subarray(0, 4).toString(), ruta).toBe('%PDF');
+    }
+  });
+
+  it('ganancias y pérdidas: el modo todo sigue cuadrando con el resumen del dashboard', async () => {
+    const gyp = await request(app)
+      .get('/api/reportes/ganancias-perdidas?formato=json')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    const dash = await request(app)
+      .get('/api/reportes/resumen')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(gyp.status).toBe(200);
+    expect(dash.status).toBe(200);
+
+    const d = gyp.body.data;
+    const r = dash.body.data;
+    expect(d.filtro.esTodo).toBe(true);
+    expect(d.filtro.periodo).toBe('todo');
+    expect(d.filtro.etiqueta).toBe('Todo el histórico');
+    expect(d.resumen.capitalPrestado).toBe(r.capitalPrestado);
+    expect(d.resumen.totalPorCobrar).toBe(r.totalPorCobrar);
+    expect(d.resumen.totalAbonado).toBe(r.totalAbonado);
+    expect(d.resumen.abonadoAcumulado).toBe(r.totalAbonado);
+    expect(d.resumen.carteraPendiente).toBe(r.carteraPendiente);
+    expect(d.resumen.gananciaRealizada).toBe(r.gananciaRealizada);
+    expect(d.resumen.gananciaPotencial).toBe(r.gananciaPotencial);
+    expect(d.resumen.perdidaRealizada).toBe(r.perdidaRealizada);
+    expect(d.resumen.perdidaPotencial).toBe(r.perdidaPotencial);
+    expect(d.resumen.balance).toBe(r.balance);
+    expect(d.resumen.utilidadProyectada).toBe(r.utilidadProyectada);
+
+    const campos = [
+      'capital',
+      'interes',
+      'total',
+      'abonado',
+      'abonadoAcumulado',
+      'saldo',
+      'gananciaRealizada',
+      'gananciaPendiente',
+      'perdidaRealizada',
+      'perdidaPotencial',
+    ];
+    for (const campo of campos) {
+      const suma = d.filas.reduce((total: number, fila: Record<string, number>) => total + fila[campo], 0);
+      expect(d.totales[campo], campo).toBe(suma);
+    }
+    expect(d.resumen.balance).toBe(d.resumen.gananciaRealizada - d.resumen.perdidaRealizada);
+    expect(d.resumen.utilidadProyectada).toBe(
+      d.resumen.gananciaRealizada + d.resumen.gananciaPotencial - d.resumen.perdidaPotencial,
+    );
+    expect(d.resumen.carteraPendiente).toBe(d.resumen.totalPorCobrar - d.resumen.abonadoAcumulado);
+  });
+
+  it('ganancias y pérdidas: presets de día, semana, mes, trimestre, semestre y año', async () => {
+    const hoy = fechaHoyBogota();
+    const periodos = ['dia', 'semana', 'mes', 'trimestre', 'semestre', 'anio'];
+    for (const periodo of periodos) {
+      const res = await request(app)
+        .get(`/api/reportes/ganancias-perdidas?formato=json&periodo=${periodo}&fecha=${hoy}`)
+        .set('Authorization', `Bearer ${tokenAdmin}`);
+      expect(res.status, periodo).toBe(200);
+      const d = res.body.data;
+      expect(d.filtro.periodo, periodo).toBe(periodo);
+      expect(d.filtro.fechaReferencia, periodo).toBe(hoy);
+      expect(d.filtro.desde, periodo).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(d.filtro.hasta, periodo).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(d.filtro.desde <= d.filtro.hasta, periodo).toBe(true);
+      expect(d.filtro.etiqueta.length, periodo).toBeGreaterThan(4);
+      expect(d.resumen.balance, periodo).toBe(
+        d.resumen.gananciaRealizada - d.resumen.perdidaRealizada,
+      );
+      expect(d.resumen.utilidadProyectada, periodo).toBe(
+        d.resumen.gananciaRealizada + d.resumen.gananciaPotencial - d.resumen.perdidaPotencial,
+      );
+      expect(d.resumen.carteraPendiente, periodo).toBe(
+        d.resumen.totalPorCobrar - d.resumen.abonadoAcumulado,
+      );
+      expect(d.resumen.totalAbonado, periodo).toBeLessThanOrEqual(d.resumen.abonadoAcumulado);
+    }
+
+    const dia = await request(app)
+      .get(`/api/reportes/ganancias-perdidas?formato=json&periodo=dia&fecha=${hoy}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(dia.status).toBe(200);
+    expect(dia.body.data.filtro.etiqueta).toContain('Día ·');
+    expect(dia.body.data.resumen.totalAbonado).toBeGreaterThanOrEqual(120_000_000);
+    expect(dia.body.data.resumen.gananciaRealizada).toBeGreaterThanOrEqual(20_000_000);
+  });
+
+  it('ganancias y pérdidas: rango personalizado vacío, filtros coherentes y validaciones', async () => {
+    const vacio = await request(app)
+      .get(
+        '/api/reportes/ganancias-perdidas?formato=json&periodo=personalizado&desde=2020-01-01&hasta=2020-12-31',
+      )
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(vacio.status).toBe(200);
+    expect(vacio.body.data.filtro.etiqueta).toBe('Del 1 ene 2020 al 31 dic 2020');
+    expect(vacio.body.data.filas).toHaveLength(0);
+    expect(vacio.body.data.resumen.capitalPrestado).toBe(0);
+    expect(vacio.body.data.resumen.totalPorCobrar).toBe(0);
+    expect(vacio.body.data.resumen.totalAbonado).toBe(0);
+    expect(vacio.body.data.resumen.balance).toBe(0);
+    expect(vacio.body.data.resumen.utilidadProyectada).toBe(0);
+
+    const casosInvalidos = [
+      '/api/reportes/ganancias-perdidas?periodo=personalizado&desde=2026-12-10',
+      '/api/reportes/ganancias-perdidas?periodo=personalizado&desde=2026-12-18&hasta=2026-12-10',
+      '/api/reportes/ganancias-perdidas?periodo=trimestre&fecha=2026-02-30',
+      '/api/reportes/ganancias-perdidas?periodo=invalido',
+    ];
+    for (const ruta of casosInvalidos) {
+      const res = await request(app).get(ruta).set('Authorization', `Bearer ${tokenAdmin}`);
+      expect(res.status, ruta).toBe(400);
+      expect(res.body.error.code, ruta).toBe('VALIDACION');
+    }
+  });
+
+  it('ganancias y pérdidas: CSV y PDF respetan el período y los nuevos totales', async () => {
+    const ruta =
+      '/api/reportes/ganancias-perdidas?periodo=personalizado&desde=2020-01-01&hasta=2020-12-31';
+    const csv = await request(app)
+      .get(`${ruta}&formato=csv`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(csv.status).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.headers['content-disposition']).toContain('attachment');
+    expect(csv.text).toContain('Período: Del 1 ene 2020 al 31 dic 2020');
+    expect(csv.text).toContain('Abonado acumulado');
+    expect(csv.text).toContain('Ganancia realizada');
+
+    const pdf = await request(app)
+      .get(`${ruta}&formato=pdf`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .buffer(true)
+      .parse(parseBinario);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain('attachment');
+    const cuerpo = pdf.body as Buffer;
+    expect(cuerpo.length).toBeGreaterThan(500);
+    expect(cuerpo.subarray(0, 4).toString()).toBe('%PDF');
   });
 });

@@ -13,7 +13,7 @@ Aplicación web para gestionar clientes, deudas/créditos y abonos (pagos parcia
 
 ## Stack (resumen)
 
-- **Frontend:** React + Vite + TypeScript + TailwindCSS
+- **Frontend:** React + Vite + TypeScript + TailwindCSS (responsive para celular)
 - **Backend:** Node.js + Express + TypeScript + Prisma
 - **Base de datos:** SQLite (desarrollo) → PostgreSQL (producción)
 - **Autenticación:** JWT + bcrypt
@@ -81,5 +81,5 @@ cd frontend && npm run build
 - [x] **Fase 1 — Auth + Clientes:** login JWT, roles ADMIN/COBRADOR, CRUD de clientes con búsqueda, paginación y borrado lógico.
 - [x] **Fase 2 — Créditos y cuotas:** creación con interés adicional (monto fijo congelado), generación de cuotas, detalle con progreso.
 - [x] **Fase 3 — Abonos:** registro transaccional con validación de sobrepago, recálculo de saldo, cuotas y estados; castigo de créditos (ADMIN).
-- [x] **Fase 4 — Reportes y finanzas:** dashboard de cartera y ganancias/pérdidas, reportes de cartera, abonos, morosos, estado de cuenta y resumen financiero, **descarga en CSV y PDF**.
-- [ ] **Fase 5 — Calidad y deploy:** tests automáticos listos (33); pendiente despliegue a producción (Vercel/Render/Neon) y backups automáticos.
+- [x] **Fase 4 — Reportes y finanzas:** dashboard de cartera y ganancias/pérdidas, **Resultado total**, filtro de ganancias y pérdidas por día, semana, mes, trimestre, semestre, año o rango personalizado, reportes de cartera, abonos, morosos, estado de cuenta y resumen financiero, **descarga en CSV y PDF** (con el período activo), y **diseño responsive para celulares** (tarjetas en móvil, controles táctiles y descargas filtradas).
+- [ ] **Fase 5 — Calidad y deploy:** pruebas automáticas listas (59 en 5 archivos; `npm test`); pendiente despliegue a producción (Vercel/Render/Neon) y backups automáticos.

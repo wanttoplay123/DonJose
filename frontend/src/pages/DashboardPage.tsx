@@ -16,7 +16,7 @@ import { apiRequest, descargarArchivo } from '../api/client';
 import type { ResumenFinanciero } from '../api/types';
 import { KpiCard } from '../components/KpiCard';
 import { formatCOP } from '../lib/format';
-import { btnPequeno, cardClass } from '../lib/ui';
+import { btnPequeno, cardPaddedClass } from '../lib/ui';
 
 const COLORES_ESTADO: Record<string, string> = {
   PENDIENTE: '#94a3b8',
@@ -72,24 +72,34 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-end min-[420px]:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard financiero</h1>
           <p className="mt-1 text-sm text-slate-500">
             Cartera, ganancias y pérdidas en pesos colombianos (COP)
           </p>
         </div>
-        <div className="flex gap-2">
-          <button type="button" className={btnPequeno} disabled={descargando !== ''} onClick={() => descargar('csv')}>
+        <div className="grid w-full grid-cols-2 gap-2 min-[420px]:flex min-[420px]:w-auto">
+          <button
+            type="button"
+            className={`${btnPequeno} w-full min-[420px]:w-auto`}
+            disabled={descargando !== ''}
+            onClick={() => descargar('csv')}
+          >
             {descargando === 'csv' ? 'Descargando…' : 'Descargar CSV'}
           </button>
-          <button type="button" className={btnPequeno} disabled={descargando !== ''} onClick={() => descargar('pdf')}>
+          <button
+            type="button"
+            className={`${btnPequeno} w-full min-[420px]:w-auto`}
+            disabled={descargando !== ''}
+            onClick={() => descargar('pdf')}
+          >
             {descargando === 'pdf' ? 'Descargando…' : 'Descargar PDF'}
           </button>
         </div>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <KpiCard titulo="Capital prestado" valor={formatCOP(r.capitalPrestado)} detalle={`${r.creditosActivos} créditos activos`} />
         <KpiCard titulo="Total por cobrar" valor={formatCOP(r.totalPorCobrar)} detalle="Capital + intereses" />
         <KpiCard titulo="Total abonado" valor={formatCOP(r.totalAbonado)} tono="verde" detalle={`Abonos del mes: ${formatCOP(r.abonosDelMes)}`} />
@@ -100,7 +110,7 @@ export function DashboardPage() {
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
           Ganancias y pérdidas
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           <KpiCard titulo="Ganancia realizada" valor={formatCOP(r.gananciaRealizada)} tono="verde" detalle="Interés efectivamente cobrado" />
           <KpiCard titulo="Ganancia potencial" valor={formatCOP(r.gananciaPotencial)} tono="azul" detalle="Interés de créditos activos por cobrar" />
           <KpiCard titulo="Balance" valor={formatCOP(r.balance)} tono="oscuro" detalle="Ganancia realizada − pérdida realizada" />
@@ -110,20 +120,27 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-5">
-        <article className={`${cardClass} lg:col-span-3`}>
+      <section className="grid gap-4 sm:gap-6 lg:grid-cols-5">
+        <article className={`${cardPaddedClass} lg:col-span-3`}>
           <h2 className="text-sm font-semibold text-slate-700">Abonos de los últimos 6 meses</h2>
-          <div className="mt-4 h-64">
+          <div className="mt-3 h-56 sm:mt-4 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={r.abonosPorMes} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <BarChart data={r.abonosPorMes} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis
-                  tickFormatter={(valor: number) => `$${Math.round(valor / 100000)}k`}
-                  tick={{ fontSize: 11 }}
+                <XAxis
+                  dataKey="etiqueta"
+                  tick={{ fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
-                  width={56}
+                  interval="preserveStartEnd"
+                  minTickGap={8}
+                />
+                <YAxis
+                  tickFormatter={(valor: number) => `$${Math.round(valor / 100000)}k`}
+                  tick={{ fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={48}
                 />
                 <Tooltip formatter={(valor) => formatCOP(Number(valor))} />
                 <Bar dataKey="total" name="Abonos" fill="#0f172a" radius={[6, 6, 0, 0]} />
@@ -132,13 +149,13 @@ export function DashboardPage() {
           </div>
         </article>
 
-        <article className={`${cardClass} lg:col-span-2`}>
+        <article className={`${cardPaddedClass} lg:col-span-2`}>
           <h2 className="text-sm font-semibold text-slate-700">Cartera por estado</h2>
           {datosPie.length === 0 ? (
             <p className="mt-6 text-sm text-slate-500">Sin créditos todavía.</p>
           ) : (
-            <div className="mt-2 flex items-center gap-4">
-              <div className="h-48 w-40 shrink-0">
+            <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
+              <div className="h-44 w-44 shrink-0 sm:h-48 sm:w-40">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -157,17 +174,21 @@ export function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <ul className="flex-1 space-y-2 text-sm">
+              <ul className="w-full min-w-0 flex-1 space-y-2 text-sm">
                 {datosPie.map((item) => (
                   <li key={item.estado} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-slate-700">
+                    <span className="flex min-w-0 items-center gap-2 text-slate-700">
                       <span
-                        className="inline-block h-2.5 w-2.5 rounded-full"
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: COLORES_ESTADO[item.estado] ?? '#94a3b8' }}
                       />
-                      {NOMBRES_ESTADO[item.estado] ?? item.estado} ({item.cantidad})
+                      <span className="truncate">
+                        {NOMBRES_ESTADO[item.estado] ?? item.estado} ({item.cantidad})
+                      </span>
                     </span>
-                    <span className="font-medium text-slate-600">{formatCOP(item.saldo)}</span>
+                    <span className="shrink-0 text-xs font-medium tabular-nums text-slate-600 sm:text-sm">
+                      {formatCOP(item.saldo)}
+                    </span>
                   </li>
                 ))}
               </ul>

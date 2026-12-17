@@ -39,8 +39,7 @@ export async function listar({ buscar, page, pageSize }: ListarClientesInput) {
       take: pageSize,
       include: {
         creditos: {
-          where: { estado: { notIn: ['PAGADO', 'CASTIGADO'] } },
-          select: { montoTotal: true, abonos: { select: { monto: true } } },
+          select: { estado: true, montoTotal: true, abonos: { select: { monto: true } } },
         },
       },
     }),
@@ -52,9 +51,12 @@ export async function listar({ buscar, page, pageSize }: ListarClientesInput) {
       const abonado = credito.abonos.reduce((suma, abono) => suma + abono.monto, 0);
       return acc + Math.max(0, credito.montoTotal - abonado);
     }, 0);
+    const creditosActivos = creditos.filter(
+      (credito) => credito.estado !== 'PAGADO' && credito.estado !== 'CASTIGADO',
+    ).length;
     return {
       ...resto,
-      creditosActivos: creditos.length,
+      creditosActivos,
       saldoPendiente,
     };
   });

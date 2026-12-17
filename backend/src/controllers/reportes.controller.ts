@@ -2,6 +2,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import {
   estadoCuentaQuerySchema,
   idSchema,
+  reporteGananciasQuerySchema,
   reporteRangoQuerySchema,
 } from '../schemas';
 import { formatCOP } from '../utils/money';
@@ -206,24 +207,47 @@ export const obtenerAbonos = asyncHandler(async (req, res) => {
 });
 
 export const obtenerGananciasPerdidas = asyncHandler(async (req, res) => {
-  const { formato } = estadoCuentaQuerySchema.parse(req.query);
-  const data = await reportesService.gananciasPerdidas();
+  const query = reporteGananciasQuerySchema.parse(req.query);
+  const data = await reportesService.gananciasPerdidas({
+    periodo: query.periodo,
+    fecha: query.fecha,
+    desde: query.desde,
+    hasta: query.hasta,
+  });
   const totales = data.totales as unknown as FilaGyP;
-  const nombre = `ganancias_perdidas_${hoyISO()}.${formato}`;
+  const sufijo =
+    data.filtro.periodo === 'todo'
+      ? 'todo'
+      : data.filtro.periodo === 'personalizado'
+        ? `personalizado_${data.filtro.desde}_${data.filtro.hasta}`
+        : `${data.filtro.periodo}_${data.filtro.fechaReferencia ?? hoyISO()}`;
+  const nombre = `ganancias_perdidas_${sufijo}_${hoyISO()}.${query.formato}`;
+  const esTodo = data.filtro.esTodo;
+  const etiqueta = (todo: string, periodo: string): string => (esTodo ? todo : periodo);
+  const resumenGyP = data.resumen;
 
-  if (formato === 'json') {
+  const rangoTexto =
+    data.filtro.desde && data.filtro.hasta
+      ? data.filtro.desde === data.filtro.hasta
+        ? data.filtro.desde
+        : `${data.filtro.desde} a ${data.filtro.hasta}`
+      : '';
+  const lineaPeriodo = `Período: ${data.filtro.etiqueta}${
+    rangoTexto ? ` (${rangoTexto}, hora Colombia)` : ''
+  }`;
+  const lineas = [
+    `${lineaPeriodo}   ·   Corte: ${fechaCorta(data.filtro.corte)}`,
+    `${etiqueta('Capital prestado', 'Capital prestado al corte')}: ${formatCOP(resumenGyP.capitalPrestado)}   ·   ${etiqueta('Total por cobrar', 'Total por cobrar al cierre')}: ${formatCOP(resumenGyP.totalPorCobrar)}   ·   ${etiqueta('Total abonado', 'Abonado en el período')}: ${formatCOP(resumenGyP.totalAbonado)}   ·   ${etiqueta('Total abonado acumulado', 'Abonado acumulado al cierre')}: ${formatCOP(resumenGyP.abonadoAcumulado)}   ·   ${etiqueta('Cartera pendiente', 'Cartera pendiente al cierre')}: ${formatCOP(resumenGyP.carteraPendiente)}`,
+    `${etiqueta('Ganancia realizada', 'Ganancia realizada del período')}: ${formatCOP(resumenGyP.gananciaRealizada)}   ·   ${etiqueta('Ganancia potencial', 'Ganancia potencial al cierre')}: ${formatCOP(resumenGyP.gananciaPotencial)}   ·   ${etiqueta('Pérdida realizada', 'Pérdida realizada del período')}: ${formatCOP(resumenGyP.perdidaRealizada)}   ·   ${etiqueta('Pérdida potencial', 'Pérdida potencial al cierre')}: ${formatCOP(resumenGyP.perdidaPotencial)}`,
+    `${etiqueta('Resultado total (balance)', 'Resultado total del período (balance)')}: ${formatCOP(resumenGyP.balance)}   ·   Utilidad proyectada: ${formatCOP(resumenGyP.utilidadProyectada)}`,
+  ];
+
+  if (query.formato === 'json') {
     res.json({ data });
     return;
   }
 
-  const resumenGyP = data.resumen;
-  const lineas = [
-    `Capital prestado: ${formatCOP(resumenGyP.capitalPrestado)}   ·   Total por cobrar: ${formatCOP(resumenGyP.totalPorCobrar)}   ·   Total abonado: ${formatCOP(resumenGyP.totalAbonado)}   ·   Cartera pendiente: ${formatCOP(resumenGyP.carteraPendiente)}`,
-    `Ganancia realizada: ${formatCOP(resumenGyP.gananciaRealizada)}   ·   Ganancia potencial: ${formatCOP(resumenGyP.gananciaPotencial)}   ·   Pérdida realizada: ${formatCOP(resumenGyP.perdidaRealizada)}   ·   Pérdida potencial: ${formatCOP(resumenGyP.perdidaPotencial)}`,
-    `Balance: ${formatCOP(resumenGyP.balance)}   ·   Utilidad proyectada: ${formatCOP(resumenGyP.utilidadProyectada)}`,
-  ];
-
-  if (formato === 'csv') {
+  if (query.formato === 'csv') {
     const columnas: ColumnaCSV<FilaGyP>[] = [
       { titulo: 'Crédito', valor: (f) => f.creditoId ?? '' },
       { titulo: 'Cliente', valor: (f) => f.cliente },
@@ -231,6 +255,7 @@ export const obtenerGananciasPerdidas = asyncHandler(async (req, res) => {
       { titulo: 'Interés', valor: (f) => Math.round(f.interes / 100) },
       { titulo: 'Total', valor: (f) => Math.round(f.total / 100) },
       { titulo: 'Abonado', valor: (f) => Math.round(f.abonado / 100) },
+      { titulo: 'Abonado acumulado', valor: (f) => Math.round(f.abonadoAcumulado / 100) },
       { titulo: 'Saldo', valor: (f) => Math.round(f.saldo / 100) },
       { titulo: 'Ganancia realizada', valor: (f) => Math.round(f.gananciaRealizada / 100) },
       { titulo: 'Ganancia pendiente', valor: (f) => Math.round(f.gananciaPendiente / 100) },
@@ -238,7 +263,15 @@ export const obtenerGananciasPerdidas = asyncHandler(async (req, res) => {
       { titulo: 'Pérdida potencial', valor: (f) => Math.round(f.perdidaPotencial / 100) },
       { titulo: 'Estado', valor: (f) => f.estado },
     ];
-    enviarCSV(res, nombre, generarCSV(columnas, data.filas, totales));
+    const notas = [
+      'Reporte de ganancias y pérdidas',
+      lineaPeriodo,
+      `Generado: ${fechaCorta(data.generadoEn)}`,
+      esTodo
+        ? 'Ganancia realizada, pérdida realizada y abonado corresponden a todo el histórico.'
+        : 'Ganancia realizada, pérdida realizada y abonado corresponden al período; cartera, ganancia potencial y pérdida potencial son saldos al cierre.',
+    ];
+    enviarCSV(res, nombre, generarCSV(columnas, data.filas, totales, notas));
     return;
   }
 
@@ -249,6 +282,7 @@ export const obtenerGananciasPerdidas = asyncHandler(async (req, res) => {
     { titulo: 'Interés', ancho: 0.95, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.interes) },
     { titulo: 'Total', ancho: 1.05, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.total) },
     { titulo: 'Abonado', ancho: 1.05, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.abonado) },
+    { titulo: 'Abon. acum.', ancho: 1.05, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.abonadoAcumulado) },
     { titulo: 'Saldo', ancho: 1.05, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.saldo) },
     { titulo: 'Gan. realizada', ancho: 1.1, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.gananciaRealizada) },
     { titulo: 'Gan. pendiente', ancho: 1.1, alinear: 'right', valor: (f: FilaGyP) => formatCOP(f.gananciaPendiente) },

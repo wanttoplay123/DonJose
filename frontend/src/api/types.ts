@@ -2,6 +2,15 @@ export type Rol = 'ADMIN' | 'COBRADOR';
 export type EstadoCredito = 'PENDIENTE' | 'PARCIAL' | 'PAGADO' | 'EN_MORA' | 'CASTIGADO';
 export type EstadoCuota = 'PENDIENTE' | 'PAGADA' | 'VENCIDA';
 export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
+export type PeriodoGanancias =
+  | 'todo'
+  | 'dia'
+  | 'semana'
+  | 'mes'
+  | 'trimestre'
+  | 'semestre'
+  | 'anio'
+  | 'personalizado';
 
 export interface Usuario {
   id: number;
@@ -153,6 +162,7 @@ export interface FilaGanancias {
   interes: number;
   total: number;
   abonado: number;
+  abonadoAcumulado: number;
   saldo: number;
   gananciaRealizada: number;
   gananciaPendiente: number;
@@ -211,10 +221,20 @@ export interface EstadoCuenta {
 
 export interface ReporteGanancias {
   generadoEn: string;
+  filtro: {
+    periodo: PeriodoGanancias;
+    etiqueta: string;
+    fechaReferencia: string | null;
+    desde: string | null;
+    hasta: string | null;
+    corte: string;
+    esTodo: boolean;
+  };
   resumen: {
     capitalPrestado: number;
     totalPorCobrar: number;
     totalAbonado: number;
+    abonadoAcumulado: number;
     carteraPendiente: number;
     gananciaRealizada: number;
     gananciaPotencial: number;

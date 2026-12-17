@@ -75,7 +75,7 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
           <input
             type="number"
             min={1}
-            step={1000}
+            step="any"
             className={inputClass}
             value={monto}
             onChange={(e) => setMonto(e.target.value)}
@@ -86,8 +86,8 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
           <div className="mt-1 flex flex-wrap gap-1.5">
             <button
               type="button"
-              className={btnPequeno}
-              onClick={() => setMonto(String(Math.round(saldo / 100)))}
+              className={`${btnPequeno} w-full sm:w-auto`}
+              onClick={() => setMonto(String(saldo / 100))}
             >
               Pagar todo el saldo
             </button>
@@ -137,11 +137,11 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>
       )}
 
-      <div className="flex justify-end gap-2">
-        <button type="button" className={btnSecundario} onClick={onCerrar}>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" className={`${btnSecundario} w-full sm:w-auto`} onClick={onCerrar}>
           Cancelar
         </button>
-        <button type="submit" className={btnPrimario} disabled={guardando}>
+        <button type="submit" className={`${btnPrimario} w-full sm:w-auto`} disabled={guardando}>
           {guardando ? 'Registrando…' : 'Registrar abono'}
         </button>
       </div>

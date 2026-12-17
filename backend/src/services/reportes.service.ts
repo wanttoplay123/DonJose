@@ -1,7 +1,8 @@
 import { Prisma, type EstadoCredito } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { NotFoundError } from '../utils/errors';
-import { calcularResumenCredito } from './calculos';
+import { resolverPeriodo, type EntradaPeriodo } from '../utils/periodos';
+import { calcularResumenCredito, calcularResumenCreditoPeriodo } from './calculos';
 
 const incluirCredito = {
   cliente: true,
@@ -250,49 +251,120 @@ export async function abonosReporte({ desde, hasta, clienteId }: FiltroAbonos) {
   };
 }
 
-export async function gananciasPerdidas(ahora = new Date()) {
-  const creditos = await obtenerCreditosResumen(ahora);
-  const totales = calcularTotales(creditos);
+export async function gananciasPerdidas(
+  filtro: EntradaPeriodo = { periodo: 'todo' },
+  ahora = new Date(),
+) {
+  const rango = resolverPeriodo(filtro, ahora);
+  const esTodo = rango.periodo === 'todo';
+
+  const creditos = await prisma.credito.findMany({
+    where: esTodo ? undefined : { fechaInicio: { lte: rango.corte } },
+    include: incluirCredito,
+    orderBy: { creadoEn: 'desc' },
+  });
+
+  const filas = creditos.map((credito) => {
+    const resumen = calcularResumenCreditoPeriodo(
+      {
+        montoCapital: credito.montoCapital,
+        montoInteres: credito.montoInteres,
+        montoTotal: credito.montoTotal,
+        estado: credito.estado,
+        fechaCastigo: credito.fechaCastigo,
+        cuotas: credito.cuotas.map((cuota) => ({
+          monto: cuota.monto,
+          fechaVencimiento: cuota.fechaVencimiento,
+        })),
+        abonos: credito.abonos.map((abono) => ({ monto: abono.monto, fecha: abono.fecha })),
+      },
+      { desde: rango.desde, corte: rango.corte },
+    );
+
+    return {
+      creditoId: credito.id,
+      cliente: credito.cliente.nombre,
+      capital: credito.montoCapital,
+      interes: credito.montoInteres,
+      total: credito.montoTotal,
+      abonado: resumen.abonado,
+      abonadoAcumulado: resumen.abonadoAcumulado,
+      saldo: resumen.saldo,
+      gananciaRealizada: resumen.gananciaRealizada,
+      gananciaPendiente: resumen.gananciaPendiente,
+      perdidaRealizada: resumen.perdidaRealizada,
+      perdidaPotencial: resumen.perdidaPotencial,
+      estado: resumen.estadoEfectivo,
+    };
+  });
+
+  const suma = filas.reduce(
+    (acc, fila) => {
+      acc.capital += fila.capital;
+      acc.interes += fila.interes;
+      acc.total += fila.total;
+      acc.abonado += fila.abonado;
+      acc.abonadoAcumulado += fila.abonadoAcumulado;
+      acc.saldo += fila.saldo;
+      acc.gananciaRealizada += fila.gananciaRealizada;
+      acc.gananciaPendiente += fila.gananciaPendiente;
+      acc.perdidaRealizada += fila.perdidaRealizada;
+      acc.perdidaPotencial += fila.perdidaPotencial;
+      return acc;
+    },
+    {
+      capital: 0,
+      interes: 0,
+      total: 0,
+      abonado: 0,
+      abonadoAcumulado: 0,
+      saldo: 0,
+      gananciaRealizada: 0,
+      gananciaPendiente: 0,
+      perdidaRealizada: 0,
+      perdidaPotencial: 0,
+    },
+  );
+
   return {
     generadoEn: ahora.toISOString(),
-    resumen: {
-      capitalPrestado: totales.capitalPrestado,
-      totalPorCobrar: totales.totalPorCobrar,
-      totalAbonado: totales.totalAbonado,
-      carteraPendiente: totales.carteraPendiente,
-      gananciaRealizada: totales.gananciaRealizada,
-      gananciaPotencial: totales.gananciaPendiente,
-      perdidaRealizada: totales.perdidaRealizada,
-      perdidaPotencial: totales.perdidaPotencial,
-      balance: totales.balance,
-      utilidadProyectada: totales.utilidadProyectada,
+    filtro: {
+      periodo: rango.periodo,
+      etiqueta: rango.etiqueta,
+      fechaReferencia: rango.fechaReferencia,
+      desde: rango.desdeFecha,
+      hasta: rango.hastaFecha,
+      corte: rango.corte.toISOString(),
+      esTodo,
     },
-    filas: creditos.map((c) => ({
-      creditoId: c.id,
-      cliente: c.clienteNombre,
-      capital: c.montoCapital,
-      interes: c.montoInteres,
-      total: c.montoTotal,
-      abonado: c.abonado,
-      saldo: c.saldo,
-      gananciaRealizada: c.gananciaRealizada,
-      gananciaPendiente: c.gananciaPendiente,
-      perdidaRealizada: c.perdidaRealizada,
-      perdidaPotencial: c.perdidaPotencial,
-      estado: c.estado,
-    })),
+    resumen: {
+      capitalPrestado: suma.capital,
+      totalPorCobrar: suma.total,
+      totalAbonado: suma.abonado,
+      abonadoAcumulado: suma.abonadoAcumulado,
+      carteraPendiente: suma.saldo,
+      gananciaRealizada: suma.gananciaRealizada,
+      gananciaPotencial: suma.gananciaPendiente,
+      perdidaRealizada: suma.perdidaRealizada,
+      perdidaPotencial: suma.perdidaPotencial,
+      balance: suma.gananciaRealizada - suma.perdidaRealizada,
+      utilidadProyectada:
+        suma.gananciaRealizada + suma.gananciaPendiente - suma.perdidaPotencial,
+    },
+    filas,
     totales: {
       creditoId: null,
       cliente: 'TOTAL',
-      capital: totales.capitalPrestado,
-      interes: creditos.reduce((s, c) => s + c.montoInteres, 0),
-      total: totales.totalPorCobrar,
-      abonado: totales.totalAbonado,
-      saldo: totales.carteraPendiente,
-      gananciaRealizada: totales.gananciaRealizada,
-      gananciaPendiente: totales.gananciaPendiente,
-      perdidaRealizada: totales.perdidaRealizada,
-      perdidaPotencial: totales.perdidaPotencial,
+      capital: suma.capital,
+      interes: suma.interes,
+      total: suma.total,
+      abonado: suma.abonado,
+      abonadoAcumulado: suma.abonadoAcumulado,
+      saldo: suma.saldo,
+      gananciaRealizada: suma.gananciaRealizada,
+      gananciaPendiente: suma.gananciaPendiente,
+      perdidaRealizada: suma.perdidaRealizada,
+      perdidaPotencial: suma.perdidaPotencial,
       estado: '',
     },
   };

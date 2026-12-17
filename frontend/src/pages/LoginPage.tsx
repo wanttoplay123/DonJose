@@ -35,7 +35,10 @@ export function LoginPage() {
           <p className="mt-1 text-sm text-slate-500">Cartera, abonos y ganancias · COP</p>
         </div>
 
-        <form onSubmit={manejarEnvio} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <form
+          onSubmit={manejarEnvio}
+          className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6"
+        >
           <div className="mb-4">
             <label className={labelClass} htmlFor="email">
               Correo electrónico

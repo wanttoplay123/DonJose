@@ -15,7 +15,12 @@ function escaparCSV(valor: unknown): string {
   return /[";\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 
-export function generarCSV<T>(columnas: ColumnaCSV<T>[], filas: T[], totales?: T | null): string {
+export function generarCSV<T>(
+  columnas: ColumnaCSV<T>[],
+  filas: T[],
+  totales?: T | null,
+  notas?: string[],
+): string {
   const lineas = [columnas.map((columna) => escaparCSV(columna.titulo)).join(';')];
   for (const fila of filas) {
     lineas.push(columnas.map((columna) => escaparCSV(columna.valor(fila))).join(';'));
@@ -23,7 +28,8 @@ export function generarCSV<T>(columnas: ColumnaCSV<T>[], filas: T[], totales?: T
   if (totales) {
     lineas.push(columnas.map((columna) => escaparCSV(columna.valor(totales))).join(';'));
   }
-  return `\uFEFFsep=;\r\n${lineas.join('\r\n')}`;
+  const cabeceraNotas = notas?.length ? `${notas.map((nota) => nota.replace(/[\r\n]+/g, ' ')).join('\r\n')}\r\n` : '';
+  return `\uFEFFsep=;\r\n${cabeceraNotas}${lineas.join('\r\n')}`;
 }
 
 export function enviarCSV(res: Response, nombreArchivo: string, csv: string): void {
