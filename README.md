@@ -117,16 +117,20 @@ git push -u origin main
 | Campo | Valor |
 |---|---|
 | Root directory | `backend` |
-| Build command | `npm ci && npx prisma generate && npm run build && npx prisma migrate deploy` |
+| Build command | `npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy` |
 | Start command | `npm start` |
 | Health check path | `/api/health` |
+
+> `--include=dev` es obligatorio: Render inyecta `NODE_ENV=production` durante el
+> build y sin esa bandera `npm ci` omite los `devDependencies`, lo que rompe `tsc`
+> con `error TS2688: Cannot find type definition file for 'node'`.
 
 **Dashboard → New → Static Site** (el frontend):
 
 | Campo | Valor |
 |---|---|
 | Root directory | `frontend` |
-| Build command | `npm ci && npm run build` |
+| Build command | `npm ci --include=dev && npm run build` |
 | Publish directory | `dist` |
 
 Las migraciones corren **al final del build** porque Render no ejecuta el
@@ -162,6 +166,15 @@ sola vez; nunca en cada deploy.
 - Login `admin@abonos.co` / `Admin123*`
 - Abrir `/clientes/1` directamente (prueba del reescritor SPA)
 - Descargar un CSV/PDF (valida CORS + `Content-Disposition`)
+
+### Errores comunes de deploy
+
+| Error en el log | Causa | Solución |
+|---|---|---|
+| `TS2688: Cannot find type definition file for 'node'` | `npm ci` omitió los devDependencies por `NODE_ENV=production` | Build command con `--include=dev` |
+| `Environment variable not found: DATABASE_URL` | Falta la variable en Render | Settings → Environment → agregarla |
+| `P1001` / `can't reach database server` | Contraseña incorrecta o transaction pooler (`:6543`) | Resetear contraseña en Supabase y usar puerto `5432` |
+| Pantalla blanca, error de JSON en consola | `VITE_API_URL` vacío o con barra final | Apuntar a la URL de la API **sin** `/` al final |
 
 ## Estado
 

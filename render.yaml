@@ -17,15 +17,15 @@ services:
     rootDir: backend
     # Render NO ejecuta preDeployCommand en instancias gratis, por eso las
     # migraciones corren al final del build (antes de que exista el proceso).
-    buildCommand: npm ci && npx prisma generate && npm run build && npx prisma migrate deploy
+    # --include=dev es obligatorio: NODE_ENV=production haría que npm ci
+    # omitiera @types/node y tsc fallara con TS2688.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy
     startCommand: npm start
     healthCheckPath: /api/health
     plan: free
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "10000"
       - key: JWT_EXPIRES_IN
         value: 8h
       - key: JWT_SECRET
@@ -43,7 +43,7 @@ services:
     runtime: static
     name: sistema-abonos-web
     rootDir: frontend
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
     # URL pública de la API, p.ej. https://sistema-abonos-api.onrender.com
     envVars:
