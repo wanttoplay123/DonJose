@@ -9,8 +9,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 0,
-      // Respaldo por si SSE no está disponible (red/proxy): sincroniza cada 5 s.
-      refetchInterval: 5000,
+      // Sincronización automática entre dispositivos: cada pestaña visible
+      // vuelve a consultar la API cada 3 s (sin conexiones permanentes).
+      refetchInterval: 3000,
       refetchIntervalInBackground: false,
       refetchOnWindowFocus: 'always',
       refetchOnReconnect: true,

@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { SincronizacionTiempoReal } from './components/SincronizacionTiempoReal';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { AbonosPage } from './pages/AbonosPage';
 import { CalendarioPage } from './pages/CalendarioPage';
@@ -21,7 +20,6 @@ function RutaProtegida() {
 function App() {
   return (
     <AuthProvider>
-      <SincronizacionTiempoReal />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RutaProtegida />}>

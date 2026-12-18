@@ -8,7 +8,7 @@ export const USUARIO_KEY = 'abonos.usuario';
  */
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-export function urlApi(path: string): string {
+function urlApi(path: string): string {
   return `${API_BASE}/api${path}`;
 }
 

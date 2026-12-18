@@ -14,9 +14,14 @@ async function main(): Promise<void> {
     console.error('[bootstrap] No se pudieron asegurar los datos iniciales:', error);
   }
 
-  app.listen(env.port, () => {
-    console.log(`API Sistema de Abonos escuchando en http://localhost:${env.port}`);
+  const server = app.listen(env.port, '0.0.0.0', () => {
+    console.log(`API Sistema de Abonos escuchando en el puerto ${env.port}`);
   });
+
+  // Mantener vivas las conexiones del proxy de Render más tiempo que su idle timeout
+  // evita 502 intermitentes por reutilización de sockets ya cerrados por Node.
+  server.keepAliveTimeout = 120_000;
+  server.headersTimeout = 125_000;
 }
 
 main().catch((error) => {
