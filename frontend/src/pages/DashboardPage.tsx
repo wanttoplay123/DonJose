@@ -6,6 +6,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -945,7 +946,7 @@ export function DashboardPage() {
                                 <div className="min-w-0">
                                   <Link
                                     to={`/creditos/${item.creditoId}`}
-                                    className="block truncate text-sm font-bold text-slate-900 hover:underline"
+                                    className="block break-words text-sm font-bold leading-snug text-slate-900 hover:underline"
                                   >
                                     {item.clienteNombre}
                                   </Link>
@@ -1065,11 +1066,11 @@ export function DashboardPage() {
                     Mes actual: {formatCOPCompact(r.abonosDelMes)}
                   </span>
                 </div>
-                <div className="mt-4 h-56 sm:h-64">
+                <div className="mt-4 h-60 sm:h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={datosAbonosMes}
-                      margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+                      margin={{ top: 18, right: 4, left: 0, bottom: 0 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis
@@ -1077,8 +1078,8 @@ export function DashboardPage() {
                         tick={{ fontSize: 10, fill: '#64748b' }}
                         tickLine={false}
                         axisLine={false}
-                        interval="preserveStartEnd"
-                        minTickGap={8}
+                        interval={0}
+                        minTickGap={4}
                       />
                       <YAxis
                         tickFormatter={(valor: number) => `$${Math.round(valor / 100000)}k`}
@@ -1092,7 +1093,23 @@ export function DashboardPage() {
                         wrapperStyle={{ zIndex: 60, maxWidth: 'calc(100vw - 16px)' }}
                         content={<TooltipAbonosMes totalMeses={datosAbonosMes.length} />}
                       />
-                      <Bar dataKey="total" name="Abonos" fill="#4f46e5" radius={[8, 8, 0, 0]} />
+                      <Bar
+                        dataKey="total"
+                        name="Abonos"
+                        fill="#4f46e5"
+                        radius={[8, 8, 0, 0]}
+                        minPointSize={4}
+                      >
+                        <LabelList
+                          dataKey="total"
+                          position="top"
+                          offset={4}
+                          formatter={(valor: number) => (valor > 0 ? formatCOPCompact(valor) : '$0')}
+                          fill="#475569"
+                          fontSize={10}
+                          fontWeight={700}
+                        />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1104,8 +1121,8 @@ export function DashboardPage() {
                 {datosPie.length === 0 ? (
                   <p className="mt-6 text-sm text-slate-500">Sin créditos todavía.</p>
                 ) : (
-                  <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
-                    <div className="h-44 w-44 shrink-0 sm:h-44 sm:w-40">
+                  <div className="mt-4 flex flex-col items-center gap-4">
+                    <div className="h-40 w-40 shrink-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
@@ -1136,25 +1153,25 @@ export function DashboardPage() {
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
-                    <ul className="w-full min-w-0 flex-1 space-y-2 text-xs">
+                    <ul className="w-full min-w-0 space-y-2 text-xs">
                       {datosPie.map((item) => {
                         const pctEstado =
                           totalCreditos > 0
                             ? Math.round((item.cantidad / totalCreditos) * 100)
                             : 0;
                         return (
-                          <li key={item.estado} className="flex items-center justify-between gap-2">
+                          <li key={item.estado} className="flex items-center justify-between gap-3">
                             <span className="flex min-w-0 items-center gap-2 text-slate-700">
                               <span
                                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: COLORES_ESTADO[item.estado] ?? '#94a3b8' }}
                               />
-                              <span className="truncate font-medium">
+                              <span className="break-words font-medium leading-snug">
                                 {NOMBRES_ESTADO[item.estado] ?? item.estado} ({item.cantidad} ·{' '}
                                 {pctEstado}%)
                               </span>
                             </span>
-                            <span className="shrink-0 font-bold tabular-nums text-slate-900">
+                            <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-slate-900">
                               {formatCOP(item.saldo)}
                             </span>
                           </li>

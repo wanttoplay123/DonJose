@@ -108,17 +108,17 @@ export function KpiCard({
     >
       <div className={`absolute inset-x-0 top-0 h-1 ${estilo.barra}`} aria-hidden="true" />
 
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {draggable && (
             <span
-              className="hidden text-slate-300 transition group-hover:text-slate-500 sm:inline-flex"
+              className="hidden shrink-0 text-slate-300 transition group-hover:text-slate-500 sm:inline-flex"
               title="Arrastra para mover esta tarjeta"
             >
               <IconGrip className="h-4 w-4" />
             </span>
           )}
-          <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <p className="min-w-0 break-words text-[11px] font-bold uppercase leading-snug tracking-wider text-slate-500">
             {titulo}
           </p>
         </div>

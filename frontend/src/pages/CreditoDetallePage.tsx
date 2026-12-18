@@ -13,7 +13,7 @@ import {
   formatCOP,
   formatFecha,
   formatFechaHora,
-  formatPorcentaje,
+  formatTasaInteres,
 } from '../lib/format';
 import { btnPequeno, btnPrimario, btnSecundario, cardClass, cardPaddedClass } from '../lib/ui';
 
@@ -163,7 +163,7 @@ export function CreditoDetallePage() {
         <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card sm:p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Interés</p>
           <p className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">{formatCOP(c.montoInteres)}</p>
-          <p className="text-xs text-slate-500">{formatPorcentaje(c.interesPorcentaje)}</p>
+          <p className="text-xs text-slate-500">{formatTasaInteres(c.interesPorcentaje)}</p>
         </div>
         <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card sm:p-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total</p>

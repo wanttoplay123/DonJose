@@ -12,7 +12,8 @@ import {
   calcularPorcentajeCobro,
   formatCOP,
   formatFecha,
-  formatPorcentaje,
+  formatFechaCortaAnio,
+  formatTasaInteres,
 } from '../lib/format';
 import {
   btnAcento,
@@ -95,6 +96,13 @@ export function CreditosPage() {
 
   const meta = consulta.data?.meta;
   const creditos = consulta.data?.data ?? [];
+  const pageSize = meta?.pageSize ?? 10;
+  const numeroInicio = meta && meta.total > 0 ? (meta.page - 1) * meta.pageSize + 1 : 0;
+  const numeroFin = meta ? Math.min(meta.page * meta.pageSize, meta.total) : 0;
+  const totalCapitalPagina = creditos.reduce((suma, credito) => suma + credito.montoCapital, 0);
+  const totalCreditoPagina = creditos.reduce((suma, credito) => suma + credito.montoTotal, 0);
+  const totalAbonadoPagina = creditos.reduce((suma, credito) => suma + credito.abonado, 0);
+  const totalSaldoPagina = creditos.reduce((suma, credito) => suma + credito.saldo, 0);
 
   return (
     <div className="space-y-5">
@@ -138,7 +146,7 @@ export function CreditosPage() {
           )}
         </div>
 
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
           {OPCIONES_ESTADO.map((opcion) => {
             const activo = estado === opcion.valor;
             return (
@@ -181,7 +189,8 @@ export function CreditosPage() {
         ) : (
           <>
             <div className="divide-y divide-slate-100 md:hidden">
-              {creditos.map((credito) => {
+              {creditos.map((credito, idx) => {
+                const numeroFila = (page - 1) * pageSize + idx + 1;
                 const pct = calcularPorcentajeCobro(
                   credito.abonado,
                   credito.montoTotal,
@@ -199,12 +208,17 @@ export function CreditosPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <Link
-                          to={`/creditos/${credito.id}`}
-                          className="text-sm font-extrabold text-slate-900 underline-offset-2 hover:underline"
-                        >
-                          Crédito #{credito.id}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold tabular-nums text-white">
+                            {numeroFila}
+                          </span>
+                          <Link
+                            to={`/creditos/${credito.id}`}
+                            className="text-sm font-extrabold text-slate-900 underline-offset-2 hover:underline"
+                          >
+                            Crédito #{credito.id}
+                          </Link>
+                        </div>
                         <p className="mt-0.5 break-words text-sm font-semibold text-slate-800">
                           {credito.cliente.nombre}
                         </p>
@@ -246,7 +260,7 @@ export function CreditosPage() {
                       <DatoCredito
                         etiqueta="Interés"
                         valor={formatCOP(credito.montoInteres)}
-                        detalle={formatPorcentaje(credito.interesPorcentaje)}
+                        detalle={formatTasaInteres(credito.interesPorcentaje)}
                       />
                       <DatoCredito etiqueta="Total" valor={formatCOP(credito.montoTotal)} />
                       <DatoCredito
@@ -285,26 +299,34 @@ export function CreditosPage() {
                   </article>
                 );
               })}
+              <div className="flex items-center justify-between gap-3 bg-slate-50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Total página · {creditos.length} crédito(s)
+                </p>
+                <p className="shrink-0 text-base font-extrabold tabular-nums text-slate-900">
+                  {formatCOP(totalSaldoPagina)}
+                </p>
+              </div>
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="min-w-full text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="w-12 px-4 py-3.5 text-center">#</th>
-                    <th className="px-4 py-3.5">Crédito</th>
-                    <th className="px-4 py-3.5">Cliente</th>
-                    <th className="px-4 py-3.5 text-right">Capital</th>
-                    <th className="px-4 py-3.5 text-right">Total</th>
-                    <th className="px-4 py-3.5 text-right">Abonado</th>
-                    <th className="px-4 py-3.5 text-right">Saldo</th>
-                    <th className="px-4 py-3.5">Progreso & Estado</th>
-                    <th className="px-4 py-3.5 text-right">Acciones</th>
+                    <th className="w-10 px-2 py-3 text-center">#</th>
+                    <th className="px-3 py-3">Crédito</th>
+                    <th className="px-3 py-3">Cliente</th>
+                    <th className="px-3 py-3 text-right">Capital</th>
+                    <th className="px-3 py-3 text-right">Total</th>
+                    <th className="px-3 py-3 text-right">Abonado</th>
+                    <th className="px-3 py-3 text-right">Saldo</th>
+                    <th className="px-3 py-3">Estado</th>
+                    <th className="px-3 py-3 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {creditos.map((credito, idx) => {
-                    const numeroFila = (page - 1) * 10 + idx + 1;
+                    const numeroFila = (page - 1) * pageSize + idx + 1;
                     const pct = calcularPorcentajeCobro(
                       credito.abonado,
                       credito.montoTotal,
@@ -317,50 +339,55 @@ export function CreditosPage() {
 
                     return (
                       <tr key={credito.id} className="transition hover:bg-indigo-50/25">
-                        <td className="px-4 py-3.5 text-center text-xs font-bold tabular-nums text-slate-400">
+                        <td className="px-2 py-3 text-center text-xs font-bold tabular-nums text-slate-400">
                           {numeroFila}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <Link
                             to={`/creditos/${credito.id}`}
                             className="font-bold text-slate-900 underline-offset-2 hover:underline"
                           >
                             Créd. #{credito.id}
                           </Link>
-                          <p className="text-xs text-slate-500">{formatFecha(credito.fechaInicio)}</p>
+                          <p className="text-xs text-slate-500">
+                            {formatFechaCortaAnio(credito.fechaInicio)}
+                          </p>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-3 py-3">
                           <Link
                             to={`/clientes/${credito.cliente.id}`}
                             className="font-semibold text-slate-800 hover:underline"
                           >
                             {credito.cliente.nombre}
                           </Link>
-                          <p className="text-xs text-slate-500">CC {credito.cliente.documento}</p>
-                        </td>
-                        <td className="px-4 py-3.5 text-right tabular-nums">
-                          <p>{formatCOP(credito.montoCapital)}</p>
-                          <p className="text-[11px] text-slate-400">
-                            +{formatCOP(credito.montoInteres)} ({formatPorcentaje(credito.interesPorcentaje)})
+                          <p className="whitespace-nowrap text-xs text-slate-500">
+                            CC {credito.cliente.documento}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                          <p>{formatCOP(credito.montoCapital)}</p>
+                          <p className="text-[11px] leading-snug text-slate-400">
+                            +{formatCOP(credito.montoInteres)} ·{' '}
+                            {formatTasaInteres(credito.interesPorcentaje)}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">
                           {formatCOP(credito.montoTotal)}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-emerald-700">
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-emerald-700">
                           {formatCOP(credito.abonado)}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-bold tabular-nums text-slate-900">
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-slate-900">
                           {formatCOP(credito.saldo)}
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2">
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <EstadoBadge estado={credito.estado} />
                             <span className="text-[11px] font-bold tabular-nums text-slate-500">
                               {pct}%
                             </span>
                           </div>
-                          <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-slate-100">
+                          <div className="mt-1.5 h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
                             <div
                               className={`h-full rounded-full ${
                                 credito.estado === 'PAGADO'
@@ -373,25 +400,28 @@ export function CreditosPage() {
                             />
                           </div>
                           {credito.diasAtraso > 0 && (
-                            <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                            <p className="mt-1 whitespace-nowrap text-[11px] font-semibold text-rose-600">
                               {credito.diasAtraso} días de atraso
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="flex justify-end gap-1.5">
+                        <td className="px-3 py-3">
+                          <div className="flex flex-col items-end gap-1.5">
                             {puedeAbonar && (
                               <button
                                 type="button"
                                 disabled={cargandoAbonoId !== null}
                                 onClick={() => abrirAbonoRapido(credito.id)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
                               >
                                 <IconPlus className="h-3.5 w-3.5" />
                                 {cargandoAbonoId === credito.id ? '…' : 'Abonar'}
                               </button>
                             )}
-                            <Link to={`/creditos/${credito.id}`} className={btnPequeno}>
+                            <Link
+                              to={`/creditos/${credito.id}`}
+                              className={`${btnPequeno} whitespace-nowrap`}
+                            >
                               Detalle
                             </Link>
                           </div>
@@ -400,6 +430,27 @@ export function CreditosPage() {
                     );
                   })}
                 </tbody>
+                <tfoot className="border-t border-slate-200 bg-slate-50 font-bold text-slate-900">
+                  <tr>
+                    <td className="px-2 py-3" />
+                    <td className="px-3 py-3" colSpan={2}>
+                      Total página · {creditos.length} crédito(s)
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                      {formatCOP(totalCapitalPagina)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                      {formatCOP(totalCreditoPagina)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-emerald-700">
+                      {formatCOP(totalAbonadoPagina)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                      {formatCOP(totalSaldoPagina)}
+                    </td>
+                    <td className="px-3 py-3" colSpan={2} />
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </>
@@ -409,7 +460,8 @@ export function CreditosPage() {
       {meta && (
         <div className="flex flex-col gap-3 text-sm text-slate-600 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <span>
-            Página {meta.page} de {Math.max(1, meta.totalPaginas)} · {meta.total} créditos
+            Mostrando {numeroInicio}–{numeroFin} de {meta.total} · Página {meta.page} de{' '}
+            {Math.max(1, meta.totalPaginas)}
           </span>
           <div className="grid w-full grid-cols-2 gap-2 min-[420px]:flex min-[420px]:w-auto">
             <button

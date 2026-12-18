@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -355,6 +355,42 @@ function generarMarcasMeses(inicioMs: number, finMs: number): { label: string; p
   return marcas;
 }
 
+/** Alinea etiquetas cerca de los bordes de la pista para que no queden recortadas. */
+function transformEtiqueta(pct: number): string {
+  if (pct < 6) return 'translateX(0)';
+  if (pct > 94) return 'translateX(-100%)';
+  return 'translateX(-50%)';
+}
+
+/**
+ * Ubica etiquetas de fechas dentro del ancho real de la pista:
+ * - Mantiene cada etiqueta dentro de los bordes (sin recortes).
+ * - Descarta las que se solaparían con la anterior, conservando la densidad máxima legible.
+ */
+function distribuirEtiquetas<T extends { label: string; pct: number }>(
+  marcas: T[],
+  anchoPista: number,
+): Array<T & { centroPx: number }> {
+  if (anchoPista <= 0) return [];
+  const separacionMinima = 10;
+  const visibles: Array<T & { centroPx: number }> = [];
+  let bordeDerechoPrevio = -Infinity;
+
+  for (const marca of marcas) {
+    const anchoEtiqueta = Math.max(22, marca.label.length * 6.6);
+    const mitad = Math.min(anchoEtiqueta / 2, anchoPista / 2);
+    const centro = Math.min(
+      Math.max((marca.pct / 100) * anchoPista, mitad),
+      anchoPista - mitad,
+    );
+    if (centro - mitad < bordeDerechoPrevio + separacionMinima) continue;
+    visibles.push({ ...marca, centroPx: centro });
+    bordeDerechoPrevio = centro + mitad;
+  }
+
+  return visibles;
+}
+
 interface HoverTimeline {
   item: LineaTiempoItem;
   pct: number;
@@ -506,6 +542,8 @@ export function CalendarioLineaTiempo({
   const [cargandoAbonoId, setCargandoAbonoId] = useState<number | null>(null);
   const [errorAbono, setErrorAbono] = useState('');
   const [hoverTimeline, setHoverTimeline] = useState<HoverTimeline | null>(null);
+  const [pistaHeaderEl, setPistaHeaderEl] = useState<HTMLDivElement | null>(null);
+  const [anchoPista, setAnchoPista] = useState(0);
 
   const consulta = useQuery({
     queryKey: ['linea-tiempo'],
@@ -609,6 +647,19 @@ export function CalendarioLineaTiempo({
     [ventana.inicioMs, ventana.finMs],
   );
 
+  // Mide el ancho real de la pista (también cuando el timeline aparece tras cargar datos).
+  useEffect(() => {
+    if (!pistaHeaderEl) {
+      setAnchoPista(0);
+      return;
+    }
+    const medir = () => setAnchoPista(pistaHeaderEl.clientWidth);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(pistaHeaderEl);
+    return () => ro.disconnect();
+  }, [pistaHeaderEl]);
+
   const marcasDias = useMemo(() => {
     if (zoom !== 'mes') return [];
     const totalDias = new Date(Date.UTC(mesCursor.anio, mesCursor.mes + 1, 0)).getUTCDate();
@@ -626,6 +677,14 @@ export function CalendarioLineaTiempo({
     }
     return marcas;
   }, [zoom, mesCursor, ventana]);
+
+  const marcasCabecera = useMemo(() => {
+    const base =
+      zoom === 'mes'
+        ? marcasDias.map((m) => ({ key: `dia-${m.dia}`, label: m.label, pct: m.pct }))
+        : marcasMeses.map((m, idx) => ({ key: `mes-${idx}`, label: m.label, pct: m.pct }));
+    return distribuirEtiquetas(base, anchoPista);
+  }, [zoom, marcasDias, marcasMeses, anchoPista]);
 
   const hoyPct = useMemo(() => {
     const total = Math.max(1, ventana.finMs - ventana.inicioMs);
@@ -862,7 +921,7 @@ export function CalendarioLineaTiempo({
           </div>
 
           {/* Chips de segmentación por estado */}
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
             {(
               [
                 { id: 'TODOS', label: 'Todos', dot: 'bg-slate-500' },
@@ -1043,53 +1102,52 @@ export function CalendarioLineaTiempo({
           {/* Vista Desktop/Tablet: Gantt / Línea de Tiempo sincronizada */}
           <div className="relative hidden md:block">
             <div className="pro-scroll overflow-x-auto">
-              <div className="min-w-[740px]">
+              <div className={compacto ? 'min-w-[600px]' : 'min-w-[740px]'}>
                 {/* Encabezado de fechas */}
                 <div className="flex border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <div className="sticky left-0 z-20 flex w-60 shrink-0 items-center gap-2 border-r border-slate-200 bg-slate-50 px-3.5 py-3">
+                  <div
+                    className={`sticky left-0 z-20 flex shrink-0 items-center gap-2 border-r border-slate-200 bg-slate-50 ${
+                      compacto ? 'w-52 px-3' : 'w-60 px-3.5'
+                    }`}
+                  >
                     <span className="w-5 text-center">#</span>
                     <span>Persona / Crédito</span>
                   </div>
-                  <div className="flex-1 px-7 py-3">
-                    <div className="relative h-4 w-full">
-                      {zoom === 'mes'
-                        ? marcasDias.map((m) => (
-                            <span
-                              key={m.dia}
-                              className="absolute -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold tabular-nums"
-                              style={{ left: `${m.pct}%` }}
-                            >
-                              {m.label}
-                            </span>
-                          ))
-                        : marcasMeses.map((m, idx) => (
-                            <span
-                              key={`${m.label}-${idx}`}
-                              className="absolute -translate-x-1/2 whitespace-nowrap"
-                              style={{ left: `${m.pct}%` }}
-                            >
-                              {m.label}
-                            </span>
-                          ))}
-                      {hoyPct >= 0 && hoyPct <= 100 && (
+                  <div className={`flex-1 py-2 ${compacto ? 'px-4' : 'px-7'}`}>
+                    <div ref={setPistaHeaderEl} className="relative h-8 w-full">
+                      <div className="absolute inset-x-0 top-0 h-4">
+                        {marcasCabecera.map((m) => (
+                          <span
+                            key={m.key}
+                            className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold uppercase tracking-wide"
+                            style={{ left: `${m.centroPx}px` }}
+                          >
+                            {m.label}
+                          </span>
+                        ))}
+                      </div>
+                      {hoyPct >= 0 && hoyPct <= 100 && !hoverTimeline && (
                         <span
-                          className="absolute -top-0.5 -translate-x-1/2 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-sm"
-                          style={{ left: `${hoyPct}%` }}
+                          className="absolute bottom-0 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-sm"
+                          style={{ left: `${hoyPct}%`, transform: transformEtiqueta(hoyPct) }}
                         >
                           HOY
                         </span>
                       )}
                       {hoverTimeline && (
                         <span
-                          className="pointer-events-none absolute -top-0.5 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-extrabold text-white shadow"
-                          style={{ left: `${hoverTimeline.pct}%` }}
+                          className="pointer-events-none absolute bottom-0 z-30 whitespace-nowrap rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-extrabold leading-none text-white shadow"
+                          style={{
+                            left: `${hoverTimeline.pct}%`,
+                            transform: transformEtiqueta(hoverTimeline.pct),
+                          }}
                         >
                           {formatFechaCorta(new Date(hoverTimeline.ms))}
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="w-28 shrink-0 border-l border-slate-200 px-3 py-3 text-right">
+                  <div className="flex w-28 shrink-0 items-center justify-end border-l border-slate-200 px-3 text-right">
                     Saldo
                   </div>
                 </div>
@@ -1158,7 +1216,11 @@ export function CalendarioLineaTiempo({
                         className="group flex cursor-pointer items-center transition hover:bg-indigo-50/30"
                       >
                         {/* Columna persona sticky */}
-                        <div className="sticky left-0 z-10 flex w-60 shrink-0 items-center gap-2 border-r border-slate-200/80 bg-white px-3.5 py-3 group-hover:bg-indigo-50/30">
+                        <div
+                          className={`sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-slate-200/80 bg-white py-3 group-hover:bg-indigo-50/30 ${
+                            compacto ? 'w-52 px-3' : 'w-60 px-3.5'
+                          }`}
+                        >
                           <span className="w-5 shrink-0 text-center text-xs font-bold tabular-nums text-slate-400">
                             {indiceFila + 1}
                           </span>
@@ -1188,8 +1250,8 @@ export function CalendarioLineaTiempo({
                           </div>
                         </div>
 
-                        {/* Pista temporal — mismo px-7 y caja interna relative que el encabezado */}
-                        <div className="h-14 flex-1 px-7">
+                        {/* Pista temporal — mismo padding y caja interna relative que el encabezado */}
+                        <div className={`h-14 flex-1 ${compacto ? 'px-4' : 'px-7'}`}>
                           <div
                             data-timeline-track
                             onMouseMove={(e) => actualizarHover(e)}

@@ -710,8 +710,8 @@ export function ReportesPage() {
               </div>
             </div>
 
-            <div className="hidden overflow-x-auto md:block">
-              <table className="min-w-full text-left text-sm">
+            <div className="hidden overflow-x-auto md:block [&_td]:whitespace-nowrap [&_td]:!px-2 [&_td]:!py-2.5 [&_th]:!px-2 [&_th]:!py-2.5 [&_tfoot_tr:last-child_td]:whitespace-normal">
+              <table className="min-w-full text-left text-xs">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="w-12 px-4 py-3 text-center">#</th>

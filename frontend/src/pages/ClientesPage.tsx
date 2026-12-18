@@ -80,6 +80,11 @@ export function ClientesPage() {
 
   const meta = consulta.data?.meta;
   const clientes = consulta.data?.data ?? [];
+  const pageSize = meta?.pageSize ?? 10;
+  const numeroInicio = meta && meta.total > 0 ? (meta.page - 1) * meta.pageSize + 1 : 0;
+  const numeroFin = meta ? Math.min(meta.page * meta.pageSize, meta.total) : 0;
+  const totalActivosPagina = clientes.reduce((suma, cliente) => suma + (cliente.creditosActivos ?? 0), 0);
+  const totalSaldoPagina = clientes.reduce((suma, cliente) => suma + (cliente.saldoPendiente ?? 0), 0);
 
   return (
     <div className="space-y-5">
@@ -154,7 +159,8 @@ export function ClientesPage() {
         ) : (
           <>
             <div className="divide-y divide-slate-100 md:hidden">
-              {clientes.map((cliente) => {
+              {clientes.map((cliente, idx) => {
+                const numeroFila = (page - 1) * pageSize + idx + 1;
                 const saldo = cliente.saldoPendiente ?? 0;
                 const activos = cliente.creditosActivos ?? 0;
                 return (
@@ -166,6 +172,9 @@ export function ClientesPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold tabular-nums text-white">
+                          {numeroFila}
+                        </span>
                         <span
                           className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             saldo > 0
@@ -266,6 +275,14 @@ export function ClientesPage() {
                   </article>
                 );
               })}
+              <div className="flex items-center justify-between gap-3 bg-slate-50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Total página · {clientes.length} cliente(s) · {totalActivosPagina} activo(s)
+                </p>
+                <p className="shrink-0 text-base font-extrabold tabular-nums text-slate-900">
+                  {formatCOP(totalSaldoPagina)}
+                </p>
+              </div>
             </div>
 
             <div className="hidden overflow-x-auto md:block">
@@ -282,7 +299,7 @@ export function ClientesPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {clientes.map((cliente, idx) => {
-                    const numeroFila = (page - 1) * 10 + idx + 1;
+                    const numeroFila = (page - 1) * pageSize + idx + 1;
                     const saldo = cliente.saldoPendiente ?? 0;
                     const activos = cliente.creditosActivos ?? 0;
                     return (
@@ -383,6 +400,18 @@ export function ClientesPage() {
                     );
                   })}
                 </tbody>
+                <tfoot className="border-t border-slate-200 bg-slate-50 font-bold text-slate-900">
+                  <tr>
+                    <td className="px-4 py-3.5" colSpan={3}>
+                      Total página · {clientes.length} cliente(s)
+                    </td>
+                    <td className="px-4 py-3.5 text-right tabular-nums">{totalActivosPagina}</td>
+                    <td className="px-4 py-3.5 text-right tabular-nums">
+                      {formatCOP(totalSaldoPagina)}
+                    </td>
+                    <td className="px-4 py-3.5" />
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </>
@@ -392,7 +421,8 @@ export function ClientesPage() {
       {meta && (
         <div className="flex flex-col gap-3 text-sm text-slate-600 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <span>
-            Página {meta.page} de {Math.max(1, meta.totalPaginas)} · {meta.total} clientes
+            Mostrando {numeroInicio}–{numeroFin} de {meta.total} · Página {meta.page} de{' '}
+            {Math.max(1, meta.totalPaginas)}
           </span>
           <div className="grid w-full grid-cols-2 gap-2 min-[420px]:flex min-[420px]:w-auto">
             <button

@@ -50,6 +50,21 @@ export function formatFechaCorta(iso: string | Date | null | undefined): string 
   });
 }
 
+/** Fecha compacta para tablas: «18 nov 26». */
+export function formatFechaCortaAnio(iso: string | Date | null | undefined): string {
+  if (!iso) return '—';
+  const partes = new Intl.DateTimeFormat('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: '2-digit',
+    timeZone: 'America/Bogota',
+  }).formatToParts(new Date(iso));
+  const dia = partes.find((p) => p.type === 'day')?.value ?? '';
+  const mes = (partes.find((p) => p.type === 'month')?.value ?? '').replace('.', '');
+  const anio = partes.find((p) => p.type === 'year')?.value ?? '';
+  return `${dia} ${mes} ${anio}`;
+}
+
 export function formatFechaHora(iso: string | Date | null | undefined): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('es-CO', {
@@ -65,6 +80,11 @@ export function formatFechaHora(iso: string | Date | null | undefined): string {
 export function formatPorcentaje(valor: number | null | undefined): string {
   if (valor == null) return '—';
   return `${Number(valor.toFixed(2))}%`;
+}
+
+/** Tasa del crédito: porcentaje si es porcentual, «Interés fijo» si el interés fue por monto fijo. */
+export function formatTasaInteres(valor: number | null | undefined): string {
+  return valor == null ? 'Interés fijo' : formatPorcentaje(valor);
 }
 
 /** Calcula porcentaje de avance entero consistente (0% solo si abonado=0, 100% solo si saldo<=0). */
