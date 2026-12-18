@@ -423,3 +423,8 @@ export const obtenerEstadoCuenta = asyncHandler(async (req, res) => {
     nombreArchivo: nombre,
   });
 });
+
+export const obtenerLineaTiempo = asyncHandler(async (_req, res) => {
+  const data = await reportesService.lineaTiempo();
+  res.json({ data });
+});

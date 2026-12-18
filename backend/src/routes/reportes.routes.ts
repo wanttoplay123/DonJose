@@ -11,5 +11,6 @@ router.get('/abonos', reportesController.obtenerAbonos);
 router.get('/ganancias-perdidas', reportesController.obtenerGananciasPerdidas);
 router.get('/morosos', reportesController.obtenerMorosos);
 router.get('/estado-cuenta/:clienteId', reportesController.obtenerEstadoCuenta);
+router.get('/linea-tiempo', reportesController.obtenerLineaTiempo);
 
 export default router;

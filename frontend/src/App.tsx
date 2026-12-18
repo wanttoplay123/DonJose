@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { AbonosPage } from './pages/AbonosPage';
+import { CalendarioPage } from './pages/CalendarioPage';
 import { ClienteDetallePage } from './pages/ClienteDetallePage';
 import { ClientesPage } from './pages/ClientesPage';
 import { CreditoDetallePage } from './pages/CreditoDetallePage';
@@ -23,6 +24,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RutaProtegida />}>
           <Route index element={<DashboardPage />} />
+          <Route path="/calendario" element={<CalendarioPage />} />
           <Route path="/clientes" element={<ClientesPage />} />
           <Route path="/clientes/:id" element={<ClienteDetallePage />} />
           <Route path="/creditos" element={<CreditosPage />} />

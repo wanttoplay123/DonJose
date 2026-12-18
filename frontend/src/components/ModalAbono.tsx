@@ -45,6 +45,7 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
       await queryClient.invalidateQueries({ queryKey: ['credito', String(credito.id)] });
       await queryClient.invalidateQueries({ queryKey: ['creditos'] });
       await queryClient.invalidateQueries({ queryKey: ['resumen'] });
+      await queryClient.invalidateQueries({ queryKey: ['linea-tiempo'] });
       await queryClient.invalidateQueries({ queryKey: ['ganancias-perdidas'] });
       await queryClient.invalidateQueries({ queryKey: ['abonos-reporte'] });
       await queryClient.invalidateQueries({ queryKey: ['clientes'] });

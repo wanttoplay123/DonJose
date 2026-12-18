@@ -187,12 +187,12 @@ export function ReportesPage() {
   const filtro = datos?.filtro;
   const esTodo = filtro?.esTodo ?? periodo === 'todo';
   const mostrarAcumulado = !esTodo;
-  const totalColumnas = mostrarAcumulado ? 13 : 12;
+  const totalColumnas = mostrarAcumulado ? 14 : 13;
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Reportes</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Reportes</h1>
         <p className="mt-1 text-sm text-slate-500">
           Descargas en CSV y PDF con los mismos totales que se ven en pantalla
         </p>
@@ -714,6 +714,7 @@ export function ReportesPage() {
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
+                    <th className="w-12 px-4 py-3 text-center">#</th>
                     <th className="px-4 py-3">Crédito</th>
                     <th className="px-4 py-3">Cliente</th>
                     <th className="px-4 py-3 text-right">Capital</th>
@@ -742,9 +743,12 @@ export function ReportesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {datos.filas.map((fila) => (
+                  {datos.filas.map((fila, indice) => (
                     <tr key={fila.creditoId ?? fila.cliente} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-medium">#{fila.creditoId}</td>
+                      <td className="px-4 py-3 text-center text-xs font-bold tabular-nums text-slate-400">
+                        {indice + 1}
+                      </td>
+                      <td className="px-4 py-3 font-medium">Créd. #{fila.creditoId}</td>
                       <td className="px-4 py-3">{fila.cliente}</td>
                       <td className="px-4 py-3 text-right">{formatCOP(fila.capital)}</td>
                       <td className="px-4 py-3 text-right">{formatCOP(fila.interes)}</td>
@@ -776,8 +780,8 @@ export function ReportesPage() {
                 </tbody>
                 <tfoot className="border-t border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900">
                   <tr>
-                    <td className="px-4 py-3" colSpan={2}>
-                      TOTAL
+                    <td className="px-4 py-3" colSpan={3}>
+                      TOTAL · {datos.filas.length} crédito(s)
                     </td>
                     <td className="px-4 py-3 text-right">{formatCOP(datos.totales.capital)}</td>
                     <td className="px-4 py-3 text-right">{formatCOP(datos.totales.interes)}</td>

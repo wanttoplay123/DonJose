@@ -63,6 +63,7 @@ export const paginacionSchema = z.object({
 export const listaCreditosQuerySchema = paginacionSchema.extend({
   clienteId: z.coerce.number().int().positive().optional(),
   estado: z.enum(['PENDIENTE', 'PARCIAL', 'PAGADO', 'EN_MORA', 'CASTIGADO']).optional(),
+  buscar: z.string().trim().max(120).optional(),
 });
 
 export const reporteRangoQuerySchema = z.object({

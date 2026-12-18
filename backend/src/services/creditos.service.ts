@@ -30,6 +30,7 @@ export interface CrearAbonoInput {
 export interface ListarCreditosInput {
   clienteId?: number;
   estado?: EstadoCredito;
+  buscar?: string;
   page: number;
   pageSize: number;
 }
@@ -44,10 +45,11 @@ const incluirDetalle = {
   creadoPor: { select: { id: true, nombre: true } },
 } satisfies Prisma.CreditoInclude;
 
-export async function listar({ clienteId, estado, page, pageSize }: ListarCreditosInput) {
+export async function listar({ clienteId, estado, buscar, page, pageSize }: ListarCreditosInput) {
+  const termino = buscar?.trim().toLowerCase();
   const creditos = await prisma.credito.findMany({
     where: clienteId ? { clienteId } : undefined,
-    orderBy: { creadoEn: 'desc' },
+    orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
     include: {
       cliente: { select: { id: true, nombre: true, documento: true } },
       cuotas: { orderBy: { numero: 'asc' } },
@@ -82,7 +84,15 @@ export async function listar({ clienteId, estado, page, pageSize }: ListarCredit
         creadoEn: credito.creadoEn,
       };
     })
-    .filter((fila) => !estado || fila.estado === estado);
+    .filter((fila) => {
+      if (estado && fila.estado !== estado) return false;
+      if (!termino) return true;
+      return (
+        fila.cliente.nombre.toLowerCase().includes(termino) ||
+        fila.cliente.documento.toLowerCase().includes(termino) ||
+        String(fila.id).includes(termino)
+      );
+    });
 
   const total = filas.length;
   const data = filas.slice((page - 1) * pageSize, page * pageSize);

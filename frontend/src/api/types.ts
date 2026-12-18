@@ -132,7 +132,14 @@ export interface ResumenFinanciero {
   creditosActivos: number;
   clientesEnMora: number;
   abonosDelMes: number;
-  abonosPorMes: { mes: string; etiqueta: string; total: number }[];
+  abonosPorMes: {
+    mes: string;
+    etiqueta: string;
+    etiquetaLarga: string;
+    total: number;
+    cantidad: number;
+    ultimoAbono: string | null;
+  }[];
   carteraPorEstado: { estado: EstadoCredito; cantidad: number; saldo: number }[];
 }
 
@@ -245,4 +252,48 @@ export interface ReporteGanancias {
   };
   filas: FilaGanancias[];
   totales: FilaGanancias;
+}
+
+export interface CuotaLineaTiempo {
+  id: number;
+  numero: number;
+  monto: number;
+  fechaVencimiento: string;
+  estado: EstadoCuota;
+}
+
+export interface AbonoLineaTiempo {
+  id: number;
+  monto: number;
+  fecha: string;
+  metodoPago: MetodoPago;
+  referencia: string;
+  nota: string;
+}
+
+export interface LineaTiempoItem {
+  creditoId: number;
+  clienteId: number;
+  clienteNombre: string;
+  documento: string;
+  telefono: string;
+  montoCapital: number;
+  montoInteres: number;
+  montoTotal: number;
+  abonado: number;
+  saldo: number;
+  porcentajeCobrado: number;
+  diasAtraso: number;
+  estado: EstadoCredito;
+  fechaInicio: string;
+  fechaFinEstimada: string;
+  fechaPagoFinal: string | null;
+  fechaCastigo?: string | null;
+  cuotas: CuotaLineaTiempo[];
+  abonos: AbonoLineaTiempo[];
+}
+
+export interface LineaTiempoRespuesta {
+  generadoEn: string;
+  items: LineaTiempoItem[];
 }

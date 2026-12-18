@@ -1,101 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { apiRequest, descargarArchivo } from '../api/client';
 import type { Cliente, ListaRespuesta } from '../api/types';
+import { IconDownload, IconPlus, IconSearch } from '../components/Icons';
 import { Modal } from '../components/Modal';
+import { FormularioCliente } from '../components/ModalCliente';
 import { useAuth } from '../hooks/useAuth';
-import { formatCOP } from '../lib/format';
+import { formatCOP, inicialesNombre } from '../lib/format';
 import {
+  btnAcento,
   btnPequeno,
   btnPrimario,
   btnSecundario,
   cardClass,
   cardPaddedClass,
   inputClass,
-  labelClass,
 } from '../lib/ui';
-
-function FormularioCliente({ cliente, onCerrar }: { cliente: Cliente | null; onCerrar: () => void }) {
-  const queryClient = useQueryClient();
-  const [nombre, setNombre] = useState(cliente?.nombre ?? '');
-  const [documento, setDocumento] = useState(cliente?.documento ?? '');
-  const [telefono, setTelefono] = useState(cliente?.telefono ?? '');
-  const [direccion, setDireccion] = useState(cliente?.direccion ?? '');
-  const [notas, setNotas] = useState(cliente?.notas ?? '');
-  const [error, setError] = useState('');
-  const [guardando, setGuardando] = useState(false);
-
-  async function guardar(evento: FormEvent) {
-    evento.preventDefault();
-    setError('');
-    setGuardando(true);
-    try {
-      const body = { nombre, documento, telefono, direccion, notas };
-      if (cliente) {
-        await apiRequest(`/clientes/${cliente.id}`, { method: 'PUT', body });
-      } else {
-        await apiRequest('/clientes', { method: 'POST', body });
-      }
-      await queryClient.invalidateQueries({ queryKey: ['clientes'] });
-      await queryClient.invalidateQueries({ queryKey: ['clientes-todos'] });
-      await queryClient.invalidateQueries({ queryKey: ['creditos'] });
-      await queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
-      await queryClient.invalidateQueries({ queryKey: ['resumen'] });
-      onCerrar();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el cliente.');
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={guardar} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Nombre completo *</label>
-          <input className={inputClass} value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={2} />
-        </div>
-        <div>
-          <label className={labelClass}>Documento (cédula) *</label>
-          <input className={inputClass} value={documento} onChange={(e) => setDocumento(e.target.value)} required minLength={3} />
-        </div>
-        <div>
-          <label className={labelClass}>Teléfono</label>
-          <input
-            type="tel"
-            inputMode="tel"
-            className={inputClass}
-            value={telefono}
-            onChange={(e) => setTelefono(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Dirección</label>
-          <input className={inputClass} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
-        </div>
-      </div>
-      <div>
-        <label className={labelClass}>Notas</label>
-        <textarea className={inputClass} rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
-      </div>
-
-      {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>
-      )}
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button type="button" className={`${btnSecundario} w-full sm:w-auto`} onClick={onCerrar}>
-          Cancelar
-        </button>
-        <button type="submit" className={`${btnPrimario} w-full sm:w-auto`} disabled={guardando}>
-          {guardando ? 'Guardando…' : cliente ? 'Guardar cambios' : 'Crear cliente'}
-        </button>
-      </div>
-    </form>
-  );
-}
 
 export function ClientesPage() {
   const { usuario } = useAuth();
@@ -135,10 +56,13 @@ export function ClientesPage() {
     setErrorAccion('');
     try {
       await apiRequest(`/clientes/${cliente.id}`, { method: 'DELETE' });
-      await queryClient.invalidateQueries({ queryKey: ['clientes'] });
-      await queryClient.invalidateQueries({ queryKey: ['clientes-todos'] });
-      await queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] });
-      await queryClient.invalidateQueries({ queryKey: ['resumen'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['clientes'] }),
+        queryClient.invalidateQueries({ queryKey: ['clientes-todos'] }),
+        queryClient.invalidateQueries({ queryKey: ['estado-cuenta'] }),
+        queryClient.invalidateQueries({ queryKey: ['resumen'] }),
+        queryClient.invalidateQueries({ queryKey: ['linea-tiempo'] }),
+      ]);
     } catch (err) {
       setErrorAccion(err instanceof Error ? err.message : 'No se pudo desactivar el cliente.');
     }
@@ -161,28 +85,38 @@ export function ClientesPage() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-end min-[420px]:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Clientes</h1>
-          <p className="mt-1 text-sm text-slate-500">Registro y estado de cuenta de clientes</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            Clientes
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Directorio, saldo pendiente y estado de cuenta individual
+          </p>
         </div>
         <button
           type="button"
-          className={`${btnPrimario} w-full min-[420px]:w-auto`}
+          className={`${btnAcento} w-full min-[420px]:w-auto`}
           onClick={abrirNuevo}
         >
-          + Nuevo cliente
+          <IconPlus className="h-4 w-4" />
+          Nuevo cliente
         </button>
       </header>
 
-      <div className={`${cardPaddedClass} flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center`}>
-        <input
-          className={`${inputClass} w-full max-w-md flex-1`}
-          placeholder="Buscar por nombre, documento o teléfono…"
-          value={buscar}
-          onChange={(e) => {
-            setBuscar(e.target.value);
-            setPage(1);
-          }}
-        />
+      <div
+        className={`${cardPaddedClass} flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center`}
+      >
+        <div className="relative w-full max-w-md flex-1">
+          <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            className={`${inputClass} pl-10`}
+            placeholder="Buscar por nombre, documento o teléfono…"
+            value={buscar}
+            onChange={(e) => {
+              setBuscar(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
         {buscar && (
           <button
             type="button"
@@ -195,182 +129,259 @@ export function ClientesPage() {
             Limpiar
           </button>
         )}
+        {meta && (
+          <span className="ml-auto hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 sm:inline-flex">
+            {meta.total} registrado(s)
+          </span>
+        )}
       </div>
 
       {errorAccion && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{errorAccion}</p>
+        <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 ring-1 ring-rose-200">
+          {errorAccion}
+        </p>
       )}
 
       <div className={`${cardClass} overflow-hidden`}>
         {consulta.isLoading ? (
           <p className="p-4 text-sm text-slate-500 sm:p-5">Cargando clientes…</p>
         ) : consulta.isError ? (
-          <p className="p-4 text-sm text-red-600 sm:p-5">No se pudieron cargar los clientes.</p>
+          <p className="p-4 text-sm text-rose-600 sm:p-5">No se pudieron cargar los clientes.</p>
         ) : clientes.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-slate-500 sm:px-5">
+          <p className="px-4 py-10 text-center text-sm text-slate-500 sm:px-5">
             No se encontraron clientes.
           </p>
         ) : (
           <>
             <div className="divide-y divide-slate-100 md:hidden">
-              {clientes.map((cliente) => (
-                <article key={cliente.id} className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+              {clientes.map((cliente) => {
+                const saldo = cliente.saldoPendiente ?? 0;
+                const activos = cliente.creditosActivos ?? 0;
+                return (
+                  <article
+                    key={cliente.id}
+                    className={`space-y-3 border-l-4 p-4 ${
+                      saldo > 0 ? 'border-l-amber-400' : 'border-l-emerald-500'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            saldo > 0
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {inicialesNombre(cliente.nombre)}
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            to={`/clientes/${cliente.id}`}
+                            className="block break-words font-bold text-slate-900 underline-offset-2 hover:underline"
+                          >
+                            {cliente.nombre}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-slate-500">CC {cliente.documento}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
+                          activos > 0
+                            ? 'bg-sky-50 text-sky-700 ring-sky-200'
+                            : 'bg-slate-100 text-slate-600 ring-slate-200'
+                        }`}
+                      >
+                        {activos} activo(s)
+                      </span>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-slate-50/80 p-3">
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Saldo pendiente
+                        </dt>
+                        <dd
+                          className={`mt-0.5 break-words text-base font-extrabold tabular-nums ${
+                            saldo > 0 ? 'text-slate-900' : 'text-emerald-600'
+                          }`}
+                        >
+                          {formatCOP(saldo)}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Contacto
+                        </dt>
+                        <dd className="mt-0.5 break-words text-xs leading-relaxed text-slate-600">
+                          {cliente.telefono || 'Sin teléfono'}
+                          {cliente.direccion ? ` · ${cliente.direccion}` : ''}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                       <Link
                         to={`/clientes/${cliente.id}`}
-                        className="block break-words font-semibold text-slate-900 underline-offset-2 hover:underline"
+                        className={`${btnPrimario} w-full min-[420px]:col-span-2`}
+                        title="Ver deudas del cliente y registrar abonos"
                       >
-                        {cliente.nombre}
+                        Ver cuenta / Abonar
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500">CC {cliente.documento}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                      {cliente.creditosActivos ?? 0} activo(s)
-                    </span>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Saldo pendiente
-                      </dt>
-                      <dd className="mt-0.5 break-words text-base font-bold tabular-nums text-slate-900">
-                        {formatCOP(cliente.saldoPendiente ?? 0)}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Contacto
-                      </dt>
-                      <dd className="mt-0.5 break-words text-xs leading-relaxed text-slate-600">
-                        {cliente.telefono || 'Sin teléfono'}
-                        {cliente.direccion ? ` · ${cliente.direccion}` : ''}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-                    <Link
-                      to={`/clientes/${cliente.id}`}
-                      className={`${btnPrimario} w-full min-[420px]:col-span-2`}
-                      title="Ver deudas del cliente y registrar abonos"
-                    >
-                      Ver cuenta / Abonar
-                    </Link>
-                    <button
-                      type="button"
-                      className={`${btnPequeno} w-full`}
-                      disabled={descargando !== ''}
-                      onClick={() => descargarEstadoCuenta(cliente, 'pdf')}
-                      title="Descargar estado de cuenta en PDF"
-                    >
-                      {descargando === `${cliente.id}-pdf` ? 'Descargando…' : 'Estado PDF'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnPequeno} w-full`}
-                      disabled={descargando !== ''}
-                      onClick={() => descargarEstadoCuenta(cliente, 'csv')}
-                      title="Descargar estado de cuenta en CSV"
-                    >
-                      {descargando === `${cliente.id}-csv` ? 'Descargando…' : 'Estado CSV'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnPequeno} w-full`}
-                      onClick={() => abrirEditar(cliente)}
-                    >
-                      Editar
-                    </button>
-                    {usuario?.rol === 'ADMIN' && (
                       <button
                         type="button"
-                        className={`${btnPequeno} w-full !text-red-600 hover:!bg-red-50`}
-                        onClick={() => desactivar(cliente)}
+                        className={`${btnPequeno} w-full`}
+                        disabled={descargando !== ''}
+                        onClick={() => descargarEstadoCuenta(cliente, 'pdf')}
                       >
-                        Desactivar
+                        <IconDownload className="h-3.5 w-3.5" />
+                        {descargando === `${cliente.id}-pdf` ? 'Descargando…' : 'Estado PDF'}
                       </button>
-                    )}
-                  </div>
-                </article>
-              ))}
+                      <button
+                        type="button"
+                        className={`${btnPequeno} w-full`}
+                        disabled={descargando !== ''}
+                        onClick={() => descargarEstadoCuenta(cliente, 'csv')}
+                      >
+                        <IconDownload className="h-3.5 w-3.5" />
+                        {descargando === `${cliente.id}-csv` ? 'Descargando…' : 'Estado CSV'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`${btnPequeno} w-full`}
+                        onClick={() => abrirEditar(cliente)}
+                      >
+                        Editar
+                      </button>
+                      {usuario?.rol === 'ADMIN' && (
+                        <button
+                          type="button"
+                          className={`${btnPequeno} w-full !text-rose-600 hover:!bg-rose-50`}
+                          onClick={() => desactivar(cliente)}
+                        >
+                          Desactivar
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
 
             <div className="hidden overflow-x-auto md:block">
               <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Contacto</th>
-                    <th className="px-4 py-3 text-right">Créditos activos</th>
-                    <th className="px-4 py-3 text-right">Saldo pendiente</th>
-                    <th className="px-4 py-3 text-right">Acciones</th>
+                    <th className="w-12 px-4 py-3.5 text-center">#</th>
+                    <th className="px-4 py-3.5">Cliente</th>
+                    <th className="px-4 py-3.5">Contacto</th>
+                    <th className="px-4 py-3.5 text-right">Créditos activos</th>
+                    <th className="px-4 py-3.5 text-right">Saldo pendiente</th>
+                    <th className="px-4 py-3.5 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {clientes.map((cliente) => (
-                    <tr key={cliente.id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3">
-                        <Link
-                          to={`/clientes/${cliente.id}`}
-                          className="font-medium text-slate-900 underline-offset-2 hover:underline"
+                  {clientes.map((cliente, idx) => {
+                    const numeroFila = (page - 1) * 10 + idx + 1;
+                    const saldo = cliente.saldoPendiente ?? 0;
+                    const activos = cliente.creditosActivos ?? 0;
+                    return (
+                      <tr key={cliente.id} className="transition hover:bg-indigo-50/25">
+                        <td className="px-4 py-3.5 text-center text-xs font-bold tabular-nums text-slate-400">
+                          {numeroFila}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                                saldo > 0
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {inicialesNombre(cliente.nombre)}
+                            </span>
+                            <div>
+                              <Link
+                                to={`/clientes/${cliente.id}`}
+                                className="font-bold text-slate-900 underline-offset-2 hover:underline"
+                              >
+                                {cliente.nombre}
+                              </Link>
+                              <p className="text-xs text-slate-500">CC {cliente.documento}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
+                          <p className="font-medium text-slate-700">{cliente.telefono || '—'}</p>
+                          <p className="text-slate-400">{cliente.direccion || ''}</p>
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              activos > 0
+                                ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {activos}
+                          </span>
+                        </td>
+                        <td
+                          className={`px-4 py-3.5 text-right font-bold tabular-nums ${
+                            saldo > 0 ? 'text-slate-900' : 'text-emerald-600'
+                          }`}
                         >
-                          {cliente.nombre}
-                        </Link>
-                        <p className="text-xs text-slate-500">CC {cliente.documento}</p>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
-                        <p>{cliente.telefono || '—'}</p>
-                        <p className="text-slate-400">{cliente.direccion || ''}</p>
-                      </td>
-                      <td className="px-4 py-3 text-right">{cliente.creditosActivos ?? 0}</td>
-                      <td className="px-4 py-3 text-right font-medium">
-                        {formatCOP(cliente.saldoPendiente ?? 0)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-1.5">
-                          <Link
-                            to={`/clientes/${cliente.id}`}
-                            className={`${btnPequeno} border-slate-900 !bg-slate-900 !text-white hover:!bg-slate-800`}
-                            title="Ver deudas del cliente y registrar abonos"
-                          >
-                            Ver cuenta / Abonar
-                          </Link>
-                          <button
-                            type="button"
-                            className={btnPequeno}
-                            disabled={descargando !== ''}
-                            onClick={() => descargarEstadoCuenta(cliente, 'pdf')}
-                            title="Descargar estado de cuenta en PDF"
-                          >
-                            {descargando === `${cliente.id}-pdf` ? '…' : 'Estado PDF'}
-                          </button>
-                          <button
-                            type="button"
-                            className={btnPequeno}
-                            disabled={descargando !== ''}
-                            onClick={() => descargarEstadoCuenta(cliente, 'csv')}
-                            title="Descargar estado de cuenta en CSV"
-                          >
-                            {descargando === `${cliente.id}-csv` ? '…' : 'CSV'}
-                          </button>
-                          <button type="button" className={btnPequeno} onClick={() => abrirEditar(cliente)}>
-                            Editar
-                          </button>
-                          {usuario?.rol === 'ADMIN' && (
+                          {formatCOP(saldo)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            <Link
+                              to={`/clientes/${cliente.id}`}
+                              className={`${btnPequeno} !border-slate-900 !bg-slate-900 !text-white hover:!bg-slate-800`}
+                              title="Ver deudas del cliente y registrar abonos"
+                            >
+                              Ver cuenta / Abonar
+                            </Link>
                             <button
                               type="button"
-                              className={`${btnPequeno} !text-red-600 hover:!bg-red-50`}
-                              onClick={() => desactivar(cliente)}
+                              className={btnPequeno}
+                              disabled={descargando !== ''}
+                              onClick={() => descargarEstadoCuenta(cliente, 'pdf')}
+                              title="Descargar estado de cuenta en PDF"
                             >
-                              Desactivar
+                              {descargando === `${cliente.id}-pdf` ? '…' : 'PDF'}
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            <button
+                              type="button"
+                              className={btnPequeno}
+                              disabled={descargando !== ''}
+                              onClick={() => descargarEstadoCuenta(cliente, 'csv')}
+                              title="Descargar estado de cuenta en CSV"
+                            >
+                              {descargando === `${cliente.id}-csv` ? '…' : 'CSV'}
+                            </button>
+                            <button
+                              type="button"
+                              className={btnPequeno}
+                              onClick={() => abrirEditar(cliente)}
+                            >
+                              Editar
+                            </button>
+                            {usuario?.rol === 'ADMIN' && (
+                              <button
+                                type="button"
+                                className={`${btnPequeno} !text-rose-600 hover:!bg-rose-50`}
+                                onClick={() => desactivar(cliente)}
+                              >
+                                Desactivar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

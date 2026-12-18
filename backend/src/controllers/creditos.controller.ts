@@ -8,8 +8,8 @@ import {
 import * as creditosService from '../services/creditos.service';
 
 export const listar = asyncHandler(async (req, res) => {
-  const { page, pageSize, clienteId, estado } = listaCreditosQuerySchema.parse(req.query);
-  const resultado = await creditosService.listar({ page, pageSize, clienteId, estado });
+  const { page, pageSize, clienteId, estado, buscar } = listaCreditosQuerySchema.parse(req.query);
+  const resultado = await creditosService.listar({ page, pageSize, clienteId, estado, buscar });
   res.json(resultado);
 });
 

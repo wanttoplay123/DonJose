@@ -139,35 +139,35 @@ export function ClienteDetallePage() {
       )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Capital</p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(t.capital)}</p>
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Capital</p>
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">{formatCOP(t.capital)}</p>
         </div>
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Intereses</p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(t.intereses)}</p>
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Intereses</p>
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">{formatCOP(t.intereses)}</p>
         </div>
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Total</p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{formatCOP(t.total)}</p>
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total</p>
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">{formatCOP(t.total)}</p>
         </div>
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Abonado</p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums text-emerald-600 sm:text-lg">
+        <div className="min-w-0 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Abonado</p>
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums text-emerald-600 sm:text-lg">
             {formatCOP(t.abonado)}
           </p>
         </div>
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Saldo pendiente</p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums text-amber-600 sm:text-lg">
+        <div className="min-w-0 rounded-2xl border border-amber-200/80 bg-amber-50/40 p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Saldo pendiente</p>
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums text-amber-700 sm:text-lg">
             {formatCOP(t.saldo)}
           </p>
         </div>
-        <div className="min-w-0 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
+        <div className="min-w-0 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 shadow-card sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
             Ganancia realizada
           </p>
-          <p className="mt-1 break-words text-base font-bold tabular-nums text-emerald-600 sm:text-lg">
+          <p className="mt-1 break-words text-base font-extrabold tabular-nums text-emerald-600 sm:text-lg">
             {formatCOP(t.gananciaRealizada)}
           </p>
         </div>
@@ -258,6 +258,7 @@ export function ClienteDetallePage() {
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
+                    <th className="w-12 px-4 py-3 text-center">#</th>
                     <th className="px-4 py-3">Crédito</th>
                     <th className="px-4 py-3 text-right">Capital</th>
                     <th className="px-4 py-3 text-right">Interés</th>
@@ -269,17 +270,20 @@ export function ClienteDetallePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.creditos.map((credito) => {
+                  {data.creditos.map((credito, idx) => {
                     const puedeAbonar =
                       credito.saldo > 0 && credito.estado !== 'PAGADO' && credito.estado !== 'CASTIGADO';
                     return (
                       <tr key={credito.id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3 text-center text-xs font-bold tabular-nums text-slate-400">
+                          {idx + 1}
+                        </td>
                         <td className="px-4 py-3">
                           <Link
                             to={`/creditos/${credito.id}`}
                             className="font-semibold text-slate-900 underline-offset-2 hover:underline"
                           >
-                            #{credito.id}
+                            Créd. #{credito.id}
                           </Link>
                           <p className="text-xs text-slate-500">
                             {formatFecha(credito.fechaInicio)} · {credito.numeroCuotas} cuota(s)
@@ -391,6 +395,7 @@ export function ClienteDetallePage() {
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
+                    <th className="w-12 px-4 py-3 text-center">#</th>
                     <th className="px-4 py-3">Fecha</th>
                     <th className="px-4 py-3">Crédito</th>
                     <th className="px-4 py-3 text-right">Monto</th>
@@ -401,8 +406,11 @@ export function ClienteDetallePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.abonos.map((abono) => (
+                  {data.abonos.map((abono, idx) => (
                     <tr key={abono.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3 text-center text-xs font-bold tabular-nums text-slate-400">
+                        {idx + 1}
+                      </td>
                       <td className="px-4 py-3">{formatFecha(abono.fecha)}</td>
                       <td className="px-4 py-3">
                         <Link

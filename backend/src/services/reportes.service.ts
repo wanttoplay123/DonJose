@@ -2,7 +2,11 @@ import { Prisma, type EstadoCredito } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { NotFoundError } from '../utils/errors';
 import { resolverPeriodo, type EntradaPeriodo } from '../utils/periodos';
-import { calcularResumenCredito, calcularResumenCreditoPeriodo } from './calculos';
+import {
+  calcularEstadosCuotas,
+  calcularResumenCredito,
+  calcularResumenCreditoPeriodo,
+} from './calculos';
 
 const incluirCredito = {
   cliente: true,
@@ -34,6 +38,33 @@ export interface CreditoResumen {
 }
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES_LARGOS = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+const formatoMesBogota = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Bogota',
+  year: 'numeric',
+  month: '2-digit',
+});
+
+function claveMesBogota(fecha: Date): string {
+  const partes = formatoMesBogota.formatToParts(fecha);
+  const anio = partes.find((parte) => parte.type === 'year')?.value ?? '1970';
+  const mes = partes.find((parte) => parte.type === 'month')?.value ?? '01';
+  return `${anio}-${mes}`;
+}
 
 function mapearCredito(credito: CreditoCompleto, ahora: Date): CreditoResumen {
   const abonado = credito.abonos.reduce((suma, abono) => suma + abono.monto, 0);
@@ -68,7 +99,7 @@ async function obtenerCreditosResumen(ahora: Date, clienteId?: number): Promise<
   const creditos = await prisma.credito.findMany({
     where: clienteId ? { clienteId } : undefined,
     include: incluirCredito,
-    orderBy: { creadoEn: 'desc' },
+    orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
   });
   return creditos.map((credito) => mapearCredito(credito, ahora));
 }
@@ -121,20 +152,37 @@ export async function resumen(ahora = new Date()) {
     creditos.filter((c) => c.estado === 'EN_MORA').map((c) => c.clienteId),
   ).size;
 
-  const inicioMes = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1));
+  const mesActualBogota = claveMesBogota(ahora);
+  const [anioActual, mesActual] = mesActualBogota.split('-').map(Number);
   const abonosDelMes = abonos
-    .filter((a) => a.fecha >= inicioMes)
+    .filter((a) => claveMesBogota(a.fecha) === mesActualBogota)
     .reduce((suma, a) => suma + a.monto, 0);
 
-  const abonosPorMes: { mes: string; etiqueta: string; total: number }[] = [];
+  const abonosPorMes: {
+    mes: string;
+    etiqueta: string;
+    etiquetaLarga: string;
+    total: number;
+    cantidad: number;
+    ultimoAbono: string | null;
+  }[] = [];
   for (let i = 5; i >= 0; i -= 1) {
-    const inicio = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
-    const fin = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i + 1, 1));
-    const total = abonos
-      .filter((a) => a.fecha >= inicio && a.fecha < fin)
-      .reduce((suma, a) => suma + a.monto, 0);
+    const inicio = new Date(Date.UTC(anioActual, mesActual - 1 - i, 1));
     const mes = `${inicio.getUTCFullYear()}-${String(inicio.getUTCMonth() + 1).padStart(2, '0')}`;
-    abonosPorMes.push({ mes, etiqueta: `${MESES[inicio.getUTCMonth()]} ${inicio.getUTCFullYear()}`, total });
+    const delMes = abonos.filter((a) => claveMesBogota(a.fecha) === mes);
+    const total = delMes.reduce((suma, a) => suma + a.monto, 0);
+    const ultimoAbono = delMes.reduce<Date | null>(
+      (ultimo, abono) => (!ultimo || abono.fecha > ultimo ? abono.fecha : ultimo),
+      null,
+    );
+    abonosPorMes.push({
+      mes,
+      etiqueta: `${MESES[inicio.getUTCMonth()]} ${inicio.getUTCFullYear()}`,
+      etiquetaLarga: `${MESES_LARGOS[inicio.getUTCMonth()]} ${inicio.getUTCFullYear()}`,
+      total,
+      cantidad: delMes.length,
+      ultimoAbono: ultimoAbono ? ultimoAbono.toISOString() : null,
+    });
   }
 
   const estados: EstadoCredito[] = ['PENDIENTE', 'PARCIAL', 'EN_MORA', 'PAGADO', 'CASTIGADO'];
@@ -213,7 +261,7 @@ export async function abonosReporte({ desde, hasta, clienteId }: FiltroAbonos) {
         : {}),
       ...(clienteId ? { credito: { clienteId } } : {}),
     },
-    orderBy: { fecha: 'desc' },
+    orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
     include: {
       credito: { include: { cliente: { select: { nombre: true, documento: true } } } },
       registradoPor: { select: { nombre: true } },
@@ -408,7 +456,7 @@ export async function estadoCuenta(clienteId: number, ahora = new Date()) {
         include: {
           cuotas: { orderBy: { numero: 'asc' } },
           abonos: {
-            orderBy: { fecha: 'desc' },
+            orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
             include: { registradoPor: { select: { nombre: true } } },
           },
         },
@@ -475,5 +523,76 @@ export async function estadoCuenta(clienteId: number, ahora = new Date()) {
       saldo: creditos.reduce((s, c) => s + c.saldo, 0),
       gananciaRealizada: creditos.reduce((s, c) => s + c.gananciaRealizada, 0),
     },
+  };
+}
+
+export async function lineaTiempo(ahora = new Date()) {
+  const creditos = await prisma.credito.findMany({
+    include: {
+      cliente: true,
+      cuotas: { orderBy: { numero: 'asc' } },
+      abonos: { orderBy: [{ fecha: 'asc' }, { id: 'asc' }] },
+    },
+    orderBy: [{ fechaInicio: 'asc' }, { id: 'asc' }],
+  });
+
+  const items = creditos.map((credito) => {
+    const abonadoTotal = credito.abonos.reduce((suma, abono) => suma + abono.monto, 0);
+    const cuotasBase = credito.cuotas.map((cuota) => ({
+      monto: cuota.monto,
+      fechaVencimiento: cuota.fechaVencimiento,
+    }));
+    const resumenCredito = calcularResumenCredito(credito, abonadoTotal, cuotasBase, ahora);
+    const estadosCuotas = calcularEstadosCuotas(cuotasBase, abonadoTotal, ahora);
+
+    const ultimaCuota = credito.cuotas[credito.cuotas.length - 1];
+    const ultimoAbono = credito.abonos[credito.abonos.length - 1];
+    const fechaFinEstimada = ultimaCuota ? ultimaCuota.fechaVencimiento : credito.fechaInicio;
+    const fechaPagoFinal =
+      resumenCredito.estadoEfectivo === 'PAGADO' && ultimoAbono ? ultimoAbono.fecha : null;
+    const fechaCastigo =
+      resumenCredito.estadoEfectivo === 'CASTIGADO' && credito.fechaCastigo
+        ? credito.fechaCastigo
+        : null;
+
+    return {
+      creditoId: credito.id,
+      clienteId: credito.clienteId,
+      clienteNombre: credito.cliente.nombre,
+      documento: credito.cliente.documento,
+      telefono: credito.cliente.telefono ?? '',
+      montoCapital: credito.montoCapital,
+      montoInteres: credito.montoInteres,
+      montoTotal: credito.montoTotal,
+      abonado: resumenCredito.abonado,
+      saldo: resumenCredito.saldo,
+      porcentajeCobrado: resumenCredito.porcentajeCobrado,
+      diasAtraso: resumenCredito.diasAtraso,
+      estado: resumenCredito.estadoEfectivo,
+      fechaInicio: credito.fechaInicio.toISOString(),
+      fechaFinEstimada: fechaFinEstimada.toISOString(),
+      fechaPagoFinal: fechaPagoFinal ? fechaPagoFinal.toISOString() : null,
+      fechaCastigo: fechaCastigo ? fechaCastigo.toISOString() : null,
+      cuotas: credito.cuotas.map((cuota, idx) => ({
+        id: cuota.id,
+        numero: cuota.numero,
+        monto: cuota.monto,
+        fechaVencimiento: cuota.fechaVencimiento.toISOString(),
+        estado: estadosCuotas[idx],
+      })),
+      abonos: credito.abonos.map((abono) => ({
+        id: abono.id,
+        monto: abono.monto,
+        fecha: abono.fecha.toISOString(),
+        metodoPago: abono.metodoPago,
+        referencia: abono.referencia ?? '',
+        nota: abono.nota ?? '',
+      })),
+    };
+  });
+
+  return {
+    generadoEn: ahora.toISOString(),
+    items,
   };
 }

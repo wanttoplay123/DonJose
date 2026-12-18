@@ -531,4 +531,19 @@ describe('flujo completo: cliente → crédito con interés → abonos → repor
     expect(cuerpo.length).toBeGreaterThan(500);
     expect(cuerpo.subarray(0, 4).toString()).toBe('%PDF');
   });
+
+  it('devuelve la línea de tiempo por persona con cuotas y abonos', async () => {
+    const res = await request(app)
+      .get('/api/reportes/linea-tiempo')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.data.items)).toBe(true);
+    const encontrado = res.body.data.items.find(
+      (item: { clienteId: number }) => item.clienteId === clienteId,
+    );
+    expect(encontrado).toBeDefined();
+    expect(encontrado.fechaInicio).toBeTruthy();
+    expect(Array.isArray(encontrado.cuotas)).toBe(true);
+    expect(Array.isArray(encontrado.abonos)).toBe(true);
+  });
 });
