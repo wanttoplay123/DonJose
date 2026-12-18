@@ -1,6 +1,17 @@
 export const TOKEN_KEY = 'abonos.token';
 export const USUARIO_KEY = 'abonos.usuario';
 
+/**
+ * URL base de la API.
+ * - Desarrollo: vacío → usa el proxy de Vite (`/api` → localhost:3000).
+ * - Producción: `VITE_API_URL` apunta al servicio de la API (Render).
+ */
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+function urlApi(path: string): string {
+  return `${API_BASE}/api${path}`;
+}
+
 export interface ApiErrorBody {
   error?: { code?: string; message?: string };
 }
@@ -50,7 +61,7 @@ export async function apiRequest<T>(path: string, opciones: OpcionesRequest = {}
   if (token) headers.Authorization = `Bearer ${token}`;
   if (opciones.body !== undefined) headers['Content-Type'] = 'application/json';
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(urlApi(path), {
     method: opciones.method ?? 'GET',
     headers,
     body: opciones.body !== undefined ? JSON.stringify(opciones.body) : undefined,
@@ -71,7 +82,7 @@ export async function apiRequest<T>(path: string, opciones: OpcionesRequest = {}
 /** Descarga un reporte (CSV/PDF) con el token de sesión y respeta el nombre de archivo del backend. */
 export async function descargarArchivo(path: string, nombrePorDefecto: string): Promise<void> {
   const token = obtenerToken();
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(urlApi(path), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 

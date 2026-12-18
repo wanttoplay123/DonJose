@@ -1,0 +1,66 @@
+# Render Blueprint — Sistema de Abonos
+# Documentación: https://render.com/docs/blueprint-spec
+#
+# Dos servicios:
+#   1. sistema-abonos-api   → Web Service (Express + Prisma + PostgreSQL de Supabase)
+#   2. sistema-abonos-web   → Static Site (build de Vite, con fallback SPA)
+#
+# Variables que debes crear a mano en el dashboard de Render (sync: false):
+#   API  : DATABASE_URL, CORS_ORIGIN
+#   WEB  : VITE_API_URL
+
+services:
+  # ---------------------------------------------------------------- API
+  - type: web
+    runtime: node
+    name: sistema-abonos-api
+    rootDir: backend
+    # Render NO ejecuta preDeployCommand en instancias gratis, por eso las
+    # migraciones corren al final del build (antes de que exista el proceso).
+    buildCommand: npm ci && npx prisma generate && npm run build && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /api/health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: JWT_SECRET
+        generateValue: true
+      # URL de Supabase (Session Pooler, puerto 5432). Formato:
+      # postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # URL pública del frontend, p.ej. https://sistema-abonos-web.onrender.com
+      - key: CORS_ORIGIN
+        sync: false
+
+  # ------------------------------------------------------------ FRONTEND
+  - type: web
+    runtime: static
+    name: sistema-abonos-web
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # URL pública de la API, p.ej. https://sistema-abonos-api.onrender.com
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    # Fallback SPA: /clientes/1 debe servir index.html (regla al final).
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

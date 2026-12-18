@@ -1,5 +1,6 @@
 import { prisma } from '../config/prisma';
 import { AppError, NotFoundError } from '../utils/errors';
+import { calcularResumenCredito } from './calculos';
 
 export interface ListarClientesInput {
   buscar?: string;
@@ -22,9 +23,9 @@ export async function listar({ buscar, page, pageSize }: ListarClientesInput) {
     ...(filtro
       ? {
           OR: [
-            { nombre: { contains: filtro } },
-            { documento: { contains: filtro } },
-            { telefono: { contains: filtro } },
+            { nombre: { contains: filtro, mode: 'insensitive' } },
+            { documento: { contains: filtro, mode: 'insensitive' } },
+            { telefono: { contains: filtro, mode: 'insensitive' } },
           ],
         }
       : {}),
@@ -34,26 +35,37 @@ export async function listar({ buscar, page, pageSize }: ListarClientesInput) {
     prisma.cliente.count({ where }),
     prisma.cliente.findMany({
       where,
-      orderBy: { nombre: 'asc' },
+      orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
         creditos: {
-          select: { estado: true, montoTotal: true, abonos: { select: { monto: true } } },
+          select: {
+            montoCapital: true,
+            montoInteres: true,
+            montoTotal: true,
+            estado: true,
+            cuotas: { orderBy: { numero: 'asc' }, select: { monto: true, fechaVencimiento: true } },
+            abonos: { select: { monto: true } },
+          },
         },
       },
     }),
   ]);
 
+  const ahora = new Date();
   const data = clientes.map((cliente) => {
     const { creditos, ...resto } = cliente;
-    const saldoPendiente = creditos.reduce((acc, credito) => {
+    let saldoPendiente = 0;
+    let creditosActivos = 0;
+    for (const credito of creditos) {
       const abonado = credito.abonos.reduce((suma, abono) => suma + abono.monto, 0);
-      return acc + Math.max(0, credito.montoTotal - abonado);
-    }, 0);
-    const creditosActivos = creditos.filter(
-      (credito) => credito.estado !== 'PAGADO' && credito.estado !== 'CASTIGADO',
-    ).length;
+      const resumen = calcularResumenCredito(credito, abonado, credito.cuotas, ahora);
+      saldoPendiente += resumen.saldo;
+      if (resumen.estadoEfectivo !== 'PAGADO' && resumen.estadoEfectivo !== 'CASTIGADO') {
+        creditosActivos += 1;
+      }
+    }
     return {
       ...resto,
       creditosActivos,

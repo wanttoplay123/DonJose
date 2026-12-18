@@ -15,7 +15,7 @@ Aplicación web para gestionar clientes, deudas/créditos y abonos (pagos parcia
 
 - **Frontend:** React + Vite + TypeScript + TailwindCSS (responsive para celular)
 - **Backend:** Node.js + Express + TypeScript + Prisma
-- **Base de datos:** SQLite (desarrollo) → PostgreSQL (producción)
+- **Base de datos:** PostgreSQL (Supabase en producción, PostgreSQL local en desarrollo)
 - **Autenticación:** JWT + bcrypt
 - **Moneda:** pesos colombianos (COP), montos en centavos enteros
 - **Reportes:** dashboard de ganancias/pérdidas + descarga CSV/PDF
@@ -27,21 +27,26 @@ sistema-abonos/
 ├─ docs/          Documentación del proyecto
 ├─ backend/       API REST (Node + Express + Prisma)
 ├─ frontend/      SPA (React + Vite)
-└─ db/            Base de datos local (SQLite en desarrollo)
+├─ render.yaml    Blueprint de despliegue (API + sitio estático)
+└─ db/            Base de datos local (SQLite, legado — ya no se usa)
 ```
 
 ## Puesta en marcha
 
 ```bash
-# Backend (puerto 3000)
+# 1. Base de datos: crear el esquema en PostgreSQL
 cd backend
+cp .env.example .env      # editar DATABASE_URL con tu PostgreSQL
 npm install
-npm run prisma:migrate   # crea db/dev.db
-npm run seed             # limpia y crea los 6 casos de ejemplo (todos los estados)
+npm run prisma:migrate    # aplica prisma/migrations (PostgreSQL)
+npm run seed              # limpia y crea los 6 casos de ejemplo (todos los estados)
+
+# 2. Backend (puerto 3000)
 npm run dev
 
-# Frontend (puerto 5173, /api proxied al backend)
-cd frontend
+# 3. Frontend (puerto 5173, /api proxied al backend)
+cd ../frontend
+cp .env.example .env      # VITE_API_URL vacío = usar proxy de Vite
 npm install
 npm run dev
 ```
@@ -75,6 +80,89 @@ cd backend && npm test && npm run build
 cd frontend && npm run build
 ```
 
+## Despliegue a producción (Supabase + Render)
+
+Arquitectura: **2 servicios** definidos en [`render.yaml`](render.yaml).
+
+| Servicio | Tipo en Render | Contenido |
+|---|---|---|
+| `sistema-abonos-api` | Web Service (Node) | Express + Prisma, escucha en el puerto asignado por Render |
+| `sistema-abonos-web` | Static Site | build de Vite (`dist/`) con reescritura SPA `/* → /index.html` |
+
+### 1. Base de datos en Supabase
+
+1. Crear proyecto en Supabase → **Connect → Session pooler** (puerto `5432`).
+2. Copiar la URI. Formato:
+
+```
+postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+> Se usa el *session pooler*, no el *transaction pooler* (`:6543`): Prisma prepara
+> sentencias y el transaction pooler las rompe.
+
+### 2. Subir el código a GitHub
+
+```bash
+git add -A
+git commit -m "feat: despliegue a producción (Supabase + Render)"
+git remote add origin https://github.com/<usuario>/<repo>.git
+git push -u origin main
+```
+
+### 3. Crear los servicios en Render
+
+**Dashboard → New → Web Service** (la API):
+
+| Campo | Valor |
+|---|---|
+| Root directory | `backend` |
+| Build command | `npm ci && npx prisma generate && npm run build && npx prisma migrate deploy` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+
+**Dashboard → New → Static Site** (el frontend):
+
+| Campo | Valor |
+|---|---|
+| Root directory | `frontend` |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` |
+
+Las migraciones corren **al final del build** porque Render no ejecuta el
+*pre-deploy command* en instancias del plan gratis. `prisma migrate deploy` solo
+aplica migraciones pendientes (nunca borra datos).
+
+### 4. Variables de entorno
+
+| Servicio | Variable | Valor |
+|---|---|---|
+| API | `DATABASE_URL` | URI del session pooler de Supabase |
+| API | `CORS_ORIGIN` | URL pública del frontend, p. ej. `https://sistema-abonos-web.onrender.com` |
+| API | `JWT_SECRET` | generado por Render (`generateValue`) |
+| API | `NODE_ENV` | `production` |
+| WEB | `VITE_API_URL` | URL pública de la API, **sin barra final** |
+
+> `VITE_API_URL` y `CORS_ORIGIN` se definen **después** de crear los dos
+> servicios, porque cada uno necesita la URL del otro.
+
+### 5. Cargar los datos
+
+```bash
+cd backend
+DATABASE_URL="<uri-supabase>" npm run seed
+```
+
+`seed` **borra todas las tablas** y crea los 6 casos de ejemplo. Ejecutarlo una
+sola vez; nunca en cada deploy.
+
+### 6. Verificación
+
+- `GET /api/health` → `{"status":"ok",...}`
+- Login `admin@abonos.co` / `Admin123*`
+- Abrir `/clientes/1` directamente (prueba del reescritor SPA)
+- Descargar un CSV/PDF (valida CORS + `Content-Disposition`)
+
 ## Estado
 
 - [x] **Fase 0 — Setup:** monorepo, TypeScript estricto, Prisma + SQLite (`db/dev.db`), seed de ejemplo.
@@ -82,4 +170,4 @@ cd frontend && npm run build
 - [x] **Fase 2 — Créditos y cuotas:** creación con interés adicional (monto fijo congelado), generación de cuotas, detalle con progreso.
 - [x] **Fase 3 — Abonos:** registro transaccional con validación de sobrepago, recálculo de saldo, cuotas y estados; castigo de créditos (ADMIN).
 - [x] **Fase 4 — Reportes y finanzas:** dashboard de cartera y ganancias/pérdidas, **Resultado total**, filtro de ganancias y pérdidas por día, semana, mes, trimestre, semestre, año o rango personalizado, reportes de cartera, abonos, morosos, estado de cuenta y resumen financiero, **descarga en CSV y PDF** (con el período activo), y **diseño responsive para celulares** (tarjetas en móvil, controles táctiles y descargas filtradas).
-- [ ] **Fase 5 — Calidad y deploy:** pruebas automáticas listas (59 en 5 archivos; `npm test`); pendiente despliegue a producción (Vercel/Render/Neon) y backups automáticos.
+- [ ] **Fase 5 — Calidad y deploy:** pruebas automáticas listas (59 en 5 archivos; `npm test`); pendiente el despliegue a Supabase + Render (ver sección anterior) y backups automáticos.
