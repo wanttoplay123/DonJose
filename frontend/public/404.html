@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Redirigiendo…</title>
+    <script>
+      // Rescata enlaces antiguos sin hash (ej. /reportes, /clientes/1) en hostings estáticos
+      // sin regla de rewrite: convierte la ruta en ruta hash (/#/reportes) y recarga.
+      (function () {
+        var path = window.location.pathname + window.location.search;
+        if (window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
+          window.location.replace('/#' + path);
+        } else {
+          window.location.replace('/');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Redirigiendo… <a href="/">Ir al inicio</a></p>
+  </body>
+</html>

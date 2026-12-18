@@ -71,7 +71,9 @@ export async function apiRequest<T>(path: string, opciones: OpcionesRequest = {}
     const error = await leerError(response);
     if (response.status === 401 && token && !path.startsWith('/auth/login')) {
       limpiarSesion();
-      window.location.assign('/login');
+      // HashRouter: evita recargar una ruta que el hosting estático respondería 404.
+      window.location.hash = '#/login';
+      window.location.reload();
     }
     throw error;
   }
