@@ -117,13 +117,17 @@ git push -u origin main
 | Campo | Valor |
 |---|---|
 | Root directory | `backend` |
-| Build command | `npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy` |
-| Start command | `npm start` |
+| Build command | `npm ci --include=dev && npx prisma generate && npm run build` |
+| Start command | `npx prisma migrate deploy && npm start` |
 | Health check path | `/api/health` |
 
 > `--include=dev` es obligatorio: Render inyecta `NODE_ENV=production` durante el
 > build y sin esa bandera `npm ci` omite los `devDependencies`, lo que rompe `tsc`
 > con `error TS2688: Cannot find type definition file for 'node'`.
+>
+> Las migraciones van en el **start command**, no en el build: el entorno de build
+> de Render no alcanza la base de datos y `prisma migrate deploy` muere con
+> `P1001: Can't reach database server`. En el arranque sí hay conectividad.
 
 **Dashboard → New → Static Site** (el frontend):
 
@@ -173,7 +177,8 @@ sola vez; nunca en cada deploy.
 |---|---|---|
 | `TS2688: Cannot find type definition file for 'node'` | `npm ci` omitió los devDependencies por `NODE_ENV=production` | Build command con `--include=dev` |
 | `Environment variable not found: DATABASE_URL` | Falta la variable en Render | Settings → Environment → agregarla |
-| `P1001` / `can't reach database server` | Contraseña incorrecta o transaction pooler (`:6543`) | Resetear contraseña en Supabase y usar puerto `5432` |
+| `P1001: Can't reach database server` **durante el build** | El entorno de build de Render no alcanza la base | Mover `prisma migrate deploy` al **start command** |
+| `P1001` en el arranque / `P1000 Authentication failed` | Contraseña incorrecta o transaction pooler (`:6543`) | Resetear contraseña en Supabase y usar puerto `5432` |
 | Pantalla blanca, error de JSON en consola | `VITE_API_URL` vacío o con barra final | Apuntar a la URL de la API **sin** `/` al final |
 
 ## Estado

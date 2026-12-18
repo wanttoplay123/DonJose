@@ -15,12 +15,15 @@ services:
     runtime: node
     name: sistema-abonos-api
     rootDir: backend
-    # Render NO ejecuta preDeployCommand en instancias gratis, por eso las
-    # migraciones corren al final del build (antes de que exista el proceso).
+    # Render NO ejecuta preDeployCommand en instancias gratis.
     # --include=dev es obligatorio: NODE_ENV=production haría que npm ci
     # omitiera @types/node y tsc fallara con TS2688.
-    buildCommand: npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy
-    startCommand: npm start
+    # Las migraciones NO van aquí: el entorno de build no alcanza la base
+    # (P1001 tras los 5 s de connect_timeout por defecto). Van en startCommand.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # `migrate deploy` solo aplica pendientes (nunca borra datos) y es idempotente,
+    # así que es seguro en cada arranque.
+    startCommand: npx prisma migrate deploy && npm start
     healthCheckPath: /api/health
     plan: free
     envVars:
