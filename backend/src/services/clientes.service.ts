@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError, NotFoundError } from '../utils/errors';
 import { calcularResumenCredito } from './calculos';
@@ -18,7 +19,9 @@ export interface DatosCliente {
 
 export async function listar({ buscar, page, pageSize }: ListarClientesInput) {
   const filtro = buscar?.trim();
-  const where = {
+  // Anotado explícitamente: sin el tipo, `mode: 'insensitive'` se infiere como
+  // string y el error en cascada hace que Prisma descarte también el `include`.
+  const where: Prisma.ClienteWhereInput = {
     activo: true,
     ...(filtro
       ? {
