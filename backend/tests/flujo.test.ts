@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
+import ExcelJS from 'exceljs';
 import { app } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { fechaHoyBogota } from '../src/utils/periodos';
@@ -390,6 +391,83 @@ describe('flujo completo: cliente → crédito con interés → abonos → repor
       expect(cuerpo.length, ruta).toBeGreaterThan(500);
       expect(cuerpo.subarray(0, 4).toString(), ruta).toBe('%PDF');
     }
+  });
+
+  it('todos los reportes descargan en Excel (.xlsx) con formato profesional', async () => {
+    const rutas = [
+      '/api/reportes/resumen?formato=xlsx',
+      '/api/reportes/cartera?formato=xlsx',
+      '/api/reportes/ganancias-perdidas?formato=xlsx',
+      `/api/reportes/estado-cuenta/${clienteId}?formato=xlsx`,
+      '/api/reportes/abonos?formato=xlsx',
+      '/api/reportes/morosos?formato=xlsx&diasMinimos=0',
+    ];
+    for (const ruta of rutas) {
+      const res = await request(app)
+        .get(ruta)
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .buffer(true)
+        .parse(parseBinario);
+      expect(res.status, ruta).toBe(200);
+      expect(res.headers['content-type'], ruta).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      expect(res.headers['content-disposition'], ruta).toContain('attachment');
+      expect(res.headers['content-disposition'], ruta).toContain('.xlsx');
+      const cuerpo = res.body as Buffer;
+      expect(cuerpo.length, ruta).toBeGreaterThan(1000);
+      expect(cuerpo.subarray(0, 2).toString(), ruta).toBe('PK');
+    }
+
+    const gyp = await request(app)
+      .get('/api/reportes/ganancias-perdidas?formato=xlsx')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .buffer(true)
+      .parse(parseBinario);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(gyp.body as Buffer);
+    expect(libro.worksheets.map((hoja) => hoja.name)).toEqual(['Resumen', 'Detalle']);
+
+    const resumen = libro.getWorksheet('Resumen')!;
+    expect(resumen.getCell('A1').value).toBe('Ganancias y pérdidas');
+
+    const detalle = libro.getWorksheet('Detalle')!;
+    let numeroCabecera = 0;
+    detalle.eachRow((fila, numero) => {
+      if (fila.getCell(1).value === 'Crédito') numeroCabecera = numero;
+    });
+    expect(numeroCabecera).toBeGreaterThan(0);
+    const celdaCabecera = detalle.getRow(numeroCabecera).getCell(2);
+    expect(celdaCabecera.value).toBe('Cliente');
+    expect(celdaCabecera.font?.bold).toBe(true);
+    expect(celdaCabecera.fill).toMatchObject({
+      type: 'pattern',
+      fgColor: { argb: 'FF1E293B' },
+    });
+    expect(detalle.views[0]).toMatchObject({ state: 'frozen' });
+    const celdaCapital = detalle.getRow(numeroCabecera + 1).getCell(3);
+    expect(typeof celdaCapital.value).toBe('number');
+    expect(String(celdaCapital.numFmt)).toContain('$');
+
+    let filaTotal = 0;
+    detalle.eachRow((fila, numero) => {
+      if (fila.getCell(2).value === 'TOTAL') filaTotal = numero;
+    });
+    expect(filaTotal).toBeGreaterThan(numeroCabecera);
+    expect(detalle.getRow(filaTotal).getCell(2).font?.bold).toBe(true);
+
+    const estado = await request(app)
+      .get(`/api/reportes/estado-cuenta/${clienteId}?formato=xlsx`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .buffer(true)
+      .parse(parseBinario);
+    const libroEstado = new ExcelJS.Workbook();
+    await libroEstado.xlsx.load(estado.body as Buffer);
+    expect(libroEstado.worksheets.map((hoja) => hoja.name)).toEqual([
+      'Resumen',
+      'Créditos',
+      'Historial abonos',
+    ]);
   });
 
   it('ganancias y pérdidas: el modo todo sigue cuadrando con el resumen del dashboard', async () => {

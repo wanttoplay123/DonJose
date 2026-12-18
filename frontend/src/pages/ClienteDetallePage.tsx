@@ -44,7 +44,7 @@ export function ClienteDetallePage() {
     enabled: Boolean(id),
   });
 
-  async function descargar(formato: 'csv' | 'pdf') {
+  async function descargar(formato: 'xlsx' | 'pdf') {
     if (!consulta.data) return;
     setDescargando(formato);
     setError('');
@@ -127,9 +127,9 @@ export function ClienteDetallePage() {
             type="button"
             className={`${btnPequeno} w-full min-[480px]:w-auto`}
             disabled={descargando !== ''}
-            onClick={() => descargar('csv')}
+            onClick={() => descargar('xlsx')}
           >
-            {descargando === 'csv' ? 'Descargando…' : 'Estado de cuenta CSV'}
+            {descargando === 'xlsx' ? 'Descargando…' : 'Estado de cuenta Excel'}
           </button>
         </div>
       </header>

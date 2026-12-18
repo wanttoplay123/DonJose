@@ -71,11 +71,11 @@ export const reporteRangoQuerySchema = z.object({
   hasta: fechaISO.optional(),
   clienteId: z.coerce.number().int().positive().optional(),
   diasMinimos: z.coerce.number().int().min(0).default(30),
-  formato: z.enum(['json', 'csv', 'pdf']).default('json'),
+  formato: z.enum(['json', 'csv', 'xlsx', 'pdf']).default('json'),
 });
 
 export const estadoCuentaQuerySchema = z.object({
-  formato: z.enum(['json', 'csv', 'pdf']).default('json'),
+  formato: z.enum(['json', 'csv', 'xlsx', 'pdf']).default('json'),
 });
 
 export const reporteGananciasQuerySchema = z
@@ -86,7 +86,7 @@ export const reporteGananciasQuerySchema = z
     fecha: fechaCalendario.optional(),
     desde: fechaCalendario.optional(),
     hasta: fechaCalendario.optional(),
-    formato: z.enum(['json', 'csv', 'pdf']).default('json'),
+    formato: z.enum(['json', 'csv', 'xlsx', 'pdf']).default('json'),
   })
   .superRefine((valor, ctx) => {
     const periodo = valor.periodo ?? (valor.desde || valor.hasta ? 'personalizado' : 'todo');

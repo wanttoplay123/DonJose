@@ -398,7 +398,7 @@ export function DashboardPage() {
     }
   }
 
-  async function descargar(formato: 'csv' | 'pdf') {
+  async function descargar(formato: 'xlsx' | 'pdf') {
     setDescargando(formato);
     try {
       await descargarArchivo(`/reportes/resumen?formato=${formato}`, `resumen_financiero.${formato}`);
@@ -738,11 +738,11 @@ export function DashboardPage() {
             <button
               type="button"
               disabled={descargando !== ''}
-              onClick={() => descargar('csv')}
+              onClick={() => descargar('xlsx')}
               className={btnPequeno}
             >
               <IconDownload className="h-3.5 w-3.5" />
-              {descargando === 'csv' ? '…' : 'CSV'}
+              {descargando === 'xlsx' ? '…' : 'Excel'}
             </button>
             <button
               type="button"

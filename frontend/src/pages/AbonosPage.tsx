@@ -40,7 +40,7 @@ export function AbonosPage() {
     },
   });
 
-  async function descargar(formato: 'csv' | 'pdf') {
+  async function descargar(formato: 'xlsx' | 'pdf') {
     setDescargando(formato);
     setError('');
     try {
@@ -73,10 +73,10 @@ export function AbonosPage() {
             type="button"
             className={`${btnPequeno} w-full min-[420px]:w-auto`}
             disabled={descargando !== ''}
-            onClick={() => descargar('csv')}
+            onClick={() => descargar('xlsx')}
           >
             <IconDownload className="h-3.5 w-3.5" />
-            {descargando === 'csv' ? 'Descargando…' : 'CSV'}
+            {descargando === 'xlsx' ? 'Descargando…' : 'Excel'}
           </button>
           <button
             type="button"

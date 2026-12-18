@@ -53,7 +53,7 @@ export function CreditoDetallePage() {
     }
   }
 
-  async function descargarEstadoCuenta(formato: 'csv' | 'pdf') {
+  async function descargarEstadoCuenta(formato: 'xlsx' | 'pdf') {
     if (!consulta.data) return;
     setDescargando(formato);
     setError('');
@@ -130,14 +130,24 @@ export function CreditoDetallePage() {
             </button>
           )}
           {c.estado !== 'PAGADO' && c.estado !== 'CASTIGADO' && (
-            <button
-              type="button"
-              className={`${btnPequeno} w-full min-[480px]:w-auto`}
-              disabled={descargando !== ''}
-              onClick={() => descargarEstadoCuenta('pdf')}
-            >
-              {descargando === 'pdf' ? 'Descargando…' : 'Estado de cuenta PDF'}
-            </button>
+            <>
+              <button
+                type="button"
+                className={`${btnPequeno} w-full min-[480px]:w-auto`}
+                disabled={descargando !== ''}
+                onClick={() => descargarEstadoCuenta('pdf')}
+              >
+                {descargando === 'pdf' ? 'Descargando…' : 'Estado de cuenta PDF'}
+              </button>
+              <button
+                type="button"
+                className={`${btnPequeno} w-full min-[480px]:w-auto`}
+                disabled={descargando !== ''}
+                onClick={() => descargarEstadoCuenta('xlsx')}
+              >
+                {descargando === 'xlsx' ? 'Descargando…' : 'Estado de cuenta Excel'}
+              </button>
+            </>
           )}
           {usuario?.rol === 'ADMIN' && puedeAbonar && (
             <button

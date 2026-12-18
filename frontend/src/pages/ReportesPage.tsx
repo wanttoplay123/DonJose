@@ -95,7 +95,7 @@ function TarjetaReporte({
   descripcion: string;
   children?: ReactNode;
   descargando: string;
-  onDescargar: (formato: 'csv' | 'pdf') => void;
+  onDescargar: (formato: 'xlsx' | 'pdf') => void;
   descargaDeshabilitada?: boolean;
 }) {
   return (
@@ -112,9 +112,9 @@ function TarjetaReporte({
           type="button"
           className={`${btnPequeno} w-full sm:w-auto`}
           disabled={descargando !== '' || descargaDeshabilitada}
-          onClick={() => onDescargar('csv')}
+          onClick={() => onDescargar('xlsx')}
         >
-          {descargando === 'csv' ? 'Descargando…' : 'CSV'}
+          {descargando === 'xlsx' ? 'Descargando…' : 'Excel'}
         </button>
         <button
           type="button"
@@ -194,7 +194,7 @@ export function ReportesPage() {
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Reportes</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Descargas en CSV y PDF con los mismos totales que se ven en pantalla
+          Descargas en Excel y PDF con los mismos totales que se ven en pantalla
         </p>
       </header>
 
@@ -208,7 +208,7 @@ export function ReportesPage() {
             <h2 className="text-sm font-semibold text-slate-900">Filtro de ganancias y pérdidas</h2>
             <p className="mt-1 text-xs text-slate-500">
               Día, semana, mes, trimestre, semestre, año o rango personalizado. Aplica al Resultado
-              total, al detalle y a las descargas CSV/PDF de Ganancias y pérdidas.
+              total, al detalle y a las descargas Excel/PDF de Ganancias y pérdidas.
             </p>
           </div>
           {consulta.isFetching ? (
@@ -438,10 +438,10 @@ export function ReportesPage() {
         <TarjetaReporte
           titulo="Resumen financiero"
           descripcion="Histórico completo: capital, cartera, ganancias, pérdidas, resultado total y utilidad proyectada."
-          descargando={descargando === 'resumen' ? 'csv' : descargando === 'resumen-pdf' ? 'pdf' : ''}
+          descargando={descargando === 'resumen' ? 'xlsx' : descargando === 'resumen-pdf' ? 'pdf' : ''}
           onDescargar={(formato) =>
             descargar(
-              formato === 'csv' ? 'resumen' : 'resumen-pdf',
+              formato === 'xlsx' ? 'resumen' : 'resumen-pdf',
               `/reportes/resumen?formato=${formato}`,
               `resumen_financiero.${formato}`,
             )
@@ -450,10 +450,10 @@ export function ReportesPage() {
         <TarjetaReporte
           titulo="Cartera"
           descripcion="Todos los créditos con capital, interés, abonado, saldo y estado."
-          descargando={descargando === 'cartera' ? 'csv' : descargando === 'cartera-pdf' ? 'pdf' : ''}
+          descargando={descargando === 'cartera' ? 'xlsx' : descargando === 'cartera-pdf' ? 'pdf' : ''}
           onDescargar={(formato) =>
             descargar(
-              formato === 'csv' ? 'cartera' : 'cartera-pdf',
+              formato === 'xlsx' ? 'cartera' : 'cartera-pdf',
               `/reportes/cartera?formato=${formato}`,
               `cartera.${formato}`,
             )
@@ -466,11 +466,11 @@ export function ReportesPage() {
               ? `Período activo: ${filtro.etiqueta}. Incluye abonado del período y saldos al cierre.`
               : 'Resumen financiero y detalle por crédito: ganancias y pérdidas.'
           }
-          descargando={descargando === 'gyp' ? 'csv' : descargando === 'gyp-pdf' ? 'pdf' : ''}
+          descargando={descargando === 'gyp' ? 'xlsx' : descargando === 'gyp-pdf' ? 'pdf' : ''}
           descargaDeshabilitada={!consultaHabilitada}
           onDescargar={(formato) =>
             descargar(
-              formato === 'csv' ? 'gyp' : 'gyp-pdf',
+              formato === 'xlsx' ? 'gyp' : 'gyp-pdf',
               `/reportes/ganancias-perdidas?formato=${formato}&${parametrosGanancias}`,
               `ganancias_perdidas.${formato}`,
             )
@@ -479,10 +479,10 @@ export function ReportesPage() {
         <TarjetaReporte
           titulo="Abonos por rango"
           descripcion="Pagos recibidos entre dos fechas."
-          descargando={descargando === 'abonos' ? 'csv' : descargando === 'abonos-pdf' ? 'pdf' : ''}
+          descargando={descargando === 'abonos' ? 'xlsx' : descargando === 'abonos-pdf' ? 'pdf' : ''}
           onDescargar={(formato) =>
             descargar(
-              formato === 'csv' ? 'abonos' : 'abonos-pdf',
+              formato === 'xlsx' ? 'abonos' : 'abonos-pdf',
               `/reportes/abonos?formato=${formato}&${parametrosAbonos}`,
               `abonos.${formato}`,
             )
@@ -516,10 +516,10 @@ export function ReportesPage() {
         <TarjetaReporte
           titulo="Clientes morosos"
           descripcion="Créditos en mora según días mínimos de atraso."
-          descargando={descargando === 'morosos' ? 'csv' : descargando === 'morosos-pdf' ? 'pdf' : ''}
+          descargando={descargando === 'morosos' ? 'xlsx' : descargando === 'morosos-pdf' ? 'pdf' : ''}
           onDescargar={(formato) =>
             descargar(
-              formato === 'csv' ? 'morosos' : 'morosos-pdf',
+              formato === 'xlsx' ? 'morosos' : 'morosos-pdf',
               `/reportes/morosos?formato=${formato}&diasMinimos=${Number(diasMorosos) || 0}`,
               `morosos.${formato}`,
             )
@@ -550,9 +550,9 @@ export function ReportesPage() {
             <p className="text-xs text-slate-500">
               {filtro
                 ? filtro.esTodo
-                  ? 'Histórico completo · También disponible en Clientes → Estado PDF/CSV por cliente'
+                  ? 'Histórico completo · También disponible en Clientes → Estado PDF/Excel por cliente'
                   : `${filtro.etiqueta} · Abonado, ganancia y pérdida realizadas del período; saldo, ganancia y pérdida potenciales al cierre`
-                : 'También disponible en Clientes → Estado PDF/CSV por cliente'}
+                : 'También disponible en Clientes → Estado PDF/Excel por cliente'}
             </p>
           </div>
           {filtro && (

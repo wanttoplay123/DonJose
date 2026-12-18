@@ -36,7 +36,7 @@ export function ClientesPage() {
       ),
   });
 
-  async function descargarEstadoCuenta(cliente: Cliente, formato: 'csv' | 'pdf') {
+  async function descargarEstadoCuenta(cliente: Cliente, formato: 'xlsx' | 'pdf') {
     setDescargando(`${cliente.id}-${formato}`);
     setErrorAccion('');
     try {
@@ -250,10 +250,10 @@ export function ClientesPage() {
                         type="button"
                         className={`${btnPequeno} w-full`}
                         disabled={descargando !== ''}
-                        onClick={() => descargarEstadoCuenta(cliente, 'csv')}
+                        onClick={() => descargarEstadoCuenta(cliente, 'xlsx')}
                       >
                         <IconDownload className="h-3.5 w-3.5" />
-                        {descargando === `${cliente.id}-csv` ? 'Descargando…' : 'Estado CSV'}
+                        {descargando === `${cliente.id}-xlsx` ? 'Descargando…' : 'Estado Excel'}
                       </button>
                       <button
                         type="button"
@@ -373,10 +373,10 @@ export function ClientesPage() {
                               type="button"
                               className={btnPequeno}
                               disabled={descargando !== ''}
-                              onClick={() => descargarEstadoCuenta(cliente, 'csv')}
-                              title="Descargar estado de cuenta en CSV"
+                              onClick={() => descargarEstadoCuenta(cliente, 'xlsx')}
+                              title="Descargar estado de cuenta en Excel"
                             >
-                              {descargando === `${cliente.id}-csv` ? '…' : 'CSV'}
+                              {descargando === `${cliente.id}-xlsx` ? '…' : 'Excel'}
                             </button>
                             <button
                               type="button"

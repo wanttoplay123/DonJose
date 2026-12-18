@@ -81,7 +81,7 @@ export async function apiRequest<T>(path: string, opciones: OpcionesRequest = {}
   return (await response.json()) as T;
 }
 
-/** Descarga un reporte (CSV/PDF) con el token de sesión y respeta el nombre de archivo del backend. */
+/** Descarga un reporte (Excel/PDF) con el token de sesión y respeta el nombre de archivo del backend. */
 export async function descargarArchivo(path: string, nombrePorDefecto: string): Promise<void> {
   const token = obtenerToken();
   const response = await fetch(urlApi(path), {
