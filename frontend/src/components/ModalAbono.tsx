@@ -19,6 +19,19 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
   const montoCents = pesosACentavos(Number(monto) || 0);
   const nuevoSaldo = saldo - montoCents;
 
+  // Proyección: el interés se reconoce en proporción al total pagado.
+  const interesReconocidoNuevo =
+    credito.montoTotal > 0
+      ? Math.min(
+          credito.montoInteres,
+          Math.round(
+            credito.montoInteres *
+              Math.min(1, (credito.resumen.abonado + Math.max(0, montoCents)) / credito.montoTotal),
+          ),
+        )
+      : credito.resumen.gananciaRealizada;
+  const interesEsteAbono = Math.max(0, interesReconocidoNuevo - credito.resumen.gananciaRealizada);
+
   async function guardar(evento: FormEvent) {
     evento.preventDefault();
     setError('');
@@ -128,10 +141,24 @@ export function ModalAbono({ credito, onCerrar }: { credito: CreditoDetalle; onC
       </div>
 
       {montoCents > 0 && montoCents <= saldo && (
-        <p className="text-sm text-slate-600">
-          Nuevo saldo: <span className="font-semibold text-slate-900">{formatCOP(nuevoSaldo)}</span>
-          {nuevoSaldo === 0 && <span className="ml-2 font-semibold text-emerald-600">· Crédito pagado</span>}
-        </p>
+        <div className="space-y-1 text-sm text-slate-600">
+          <p>
+            Nuevo saldo: <span className="font-semibold text-slate-900">{formatCOP(nuevoSaldo)}</span>
+            {nuevoSaldo === 0 && <span className="ml-2 font-semibold text-emerald-600">· Crédito pagado</span>}
+          </p>
+          <p>
+            Este abono reconoce{' '}
+            <span className="font-semibold text-emerald-600">{formatCOP(interesEsteAbono)}</span> de interés ·
+            Ganancia acumulada quedaría en{' '}
+            <span className="font-semibold text-slate-900">{formatCOP(interesReconocidoNuevo)}</span>
+            {credito.montoInteres > 0 && (
+              <span className="text-slate-500">
+                {' '}
+                (de {formatCOP(credito.montoInteres)} totales)
+              </span>
+            )}
+          </p>
+        </div>
       )}
 
       {error && (

@@ -87,6 +87,8 @@ export function CreditoDetallePage() {
   const r = c.resumen;
   const puedeAbonar = r.saldo > 0 && c.estado !== 'CASTIGADO' && c.estado !== 'PAGADO';
   const progreso = calcularPorcentajeCobro(r.abonado, c.montoTotal, r.saldo);
+  const progresoInteres =
+    c.montoInteres > 0 ? Math.min(100, Math.round((r.gananciaRealizada / c.montoInteres) * 100)) : 100;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -201,7 +203,22 @@ export function CreditoDetallePage() {
         <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progreso}%` }} />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 flex items-center justify-between text-xs">
+          <span className="text-slate-500">
+            Interés reconocido {formatCOP(r.gananciaRealizada)} de {formatCOP(c.montoInteres)}
+          </span>
+          <span className="font-semibold text-slate-700">{progresoInteres}%</span>
+        </div>
+        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-sky-500 transition-all" style={{ width: `${progresoInteres}%` }} />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500">Interés total</p>
+            <p className="break-words text-sm font-semibold tabular-nums text-slate-700 sm:text-base">
+              {formatCOP(c.montoInteres)}
+            </p>
+          </div>
           <div className="min-w-0">
             <p className="text-xs text-slate-500">Ganancia realizada</p>
             <p className="break-words text-sm font-semibold tabular-nums text-emerald-600 sm:text-base">
@@ -227,6 +244,12 @@ export function CreditoDetallePage() {
             </p>
           </div>
         </div>
+        <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500">
+          El interés se reconoce en proporción a lo abonado del total: al haber pagado {progreso}% del crédito
+          (hoy {formatCOP(r.abonado)} de {formatCOP(c.montoTotal)}), corresponde reconocer{' '}
+          {formatCOP(r.gananciaRealizada)} de {formatCOP(c.montoInteres)} de interés
+          {r.gananciaPendiente > 0 ? <> y queda {formatCOP(r.gananciaPendiente)} pendiente hasta completar el pago.</> : <>.</>}
+        </p>
       </section>
 
       <section className="grid gap-4 sm:gap-6 lg:grid-cols-2">
