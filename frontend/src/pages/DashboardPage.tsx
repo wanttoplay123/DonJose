@@ -41,6 +41,7 @@ import { ModalAbono } from '../components/ModalAbono';
 import { ModalAbonoRapido } from '../components/ModalAbonoRapido';
 import { FormularioCliente } from '../components/ModalCliente';
 import { ModalNuevoCredito } from '../components/ModalNuevoCredito';
+import { TooltipAjustado } from '../components/TooltipAjustado';
 import { useAuth } from '../hooks/useAuth';
 import {
   calcularPorcentajeCobro,
@@ -84,10 +85,12 @@ interface DatoAbonoMes {
 function TooltipAbonosMes({
   active,
   payload,
+  coordinate,
   totalMeses,
 }: {
   active?: boolean;
   payload?: Array<{ payload?: DatoAbonoMes }>;
+  coordinate?: { x?: number; y?: number };
   totalMeses: number;
 }) {
   if (!active || !payload?.length) return null;
@@ -96,7 +99,8 @@ function TooltipAbonosMes({
   const sinAbonos = dato.cantidad === 0;
 
   return (
-    <div className="w-[268px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xl backdrop-blur">
+    <TooltipAjustado clave={`x${coordinate?.x ?? 0}-y${coordinate?.y ?? 0}`}>
+      <div className="w-[268px] max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xl backdrop-blur">
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
           Mes {dato.indice} de {totalMeses}
@@ -179,7 +183,8 @@ function TooltipAbonosMes({
           Este mes no tiene abonos. La barra se mantiene visible para conservar los 6 meses completos.
         </p>
       )}
-    </div>
+      </div>
+    </TooltipAjustado>
   );
 }
 
@@ -192,11 +197,13 @@ interface DatoCarteraEstado {
 function TooltipCarteraEstado({
   active,
   payload,
+  coordinate,
   totalCreditos,
   totalSaldo,
 }: {
   active?: boolean;
   payload?: Array<{ payload?: DatoCarteraEstado }>;
+  coordinate?: { x?: number; y?: number };
   totalCreditos: number;
   totalSaldo: number;
 }) {
@@ -208,7 +215,8 @@ function TooltipCarteraEstado({
   const color = COLORES_ESTADO[dato.estado] ?? '#94a3b8';
 
   return (
-    <div className="w-[230px] rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur">
+    <TooltipAjustado clave={`x${coordinate?.x ?? 0}-y${coordinate?.y ?? 0}`}>
+      <div className="w-[230px] max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur">
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
         <p className="text-xs font-bold text-slate-900">
@@ -233,7 +241,8 @@ function TooltipCarteraEstado({
           <dd className="font-bold tabular-nums text-slate-800">{pctSaldo.toFixed(0)}%</dd>
         </div>
       </dl>
-    </div>
+      </div>
+    </TooltipAjustado>
   );
 }
 
@@ -1090,7 +1099,7 @@ export function DashboardPage() {
                       />
                       <Tooltip
                         allowEscapeViewBox={{ x: false, y: true }}
-                        wrapperStyle={{ zIndex: 60, maxWidth: 'calc(100vw - 16px)' }}
+                        wrapperStyle={{ zIndex: 60 }}
                         content={<TooltipAbonosMes totalMeses={datosAbonosMes.length} />}
                       />
                       <Bar
@@ -1142,7 +1151,7 @@ export function DashboardPage() {
                           </Pie>
                           <Tooltip
                             allowEscapeViewBox={{ x: false, y: true }}
-                            wrapperStyle={{ zIndex: 60, maxWidth: 'calc(100vw - 16px)' }}
+                            wrapperStyle={{ zIndex: 60 }}
                             content={
                               <TooltipCarteraEstado
                                 totalCreditos={totalCreditos}
