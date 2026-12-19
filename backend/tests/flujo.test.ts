@@ -468,6 +468,28 @@ describe('flujo completo: cliente → crédito con interés → abonos → repor
       'Créditos',
       'Historial abonos',
     ]);
+
+    // Los indicadores del resumen van en pesos colombianos, no en centavos.
+    const resumenJson = await request(app)
+      .get('/api/reportes/resumen')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(resumenJson.status).toBe(200);
+    const resumenXlsx = await request(app)
+      .get('/api/reportes/resumen?formato=xlsx')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .buffer(true)
+      .parse(parseBinario);
+    const libroResumen = new ExcelJS.Workbook();
+    await libroResumen.xlsx.load(resumenXlsx.body as Buffer);
+    const hojaResumen = libroResumen.worksheets[0];
+    let filaCapital = 0;
+    hojaResumen.eachRow((fila, numero) => {
+      if (fila.getCell(1).value === 'Capital prestado') filaCapital = numero;
+    });
+    expect(filaCapital).toBeGreaterThan(0);
+    expect(hojaResumen.getRow(filaCapital).getCell(2).value).toBe(
+      Math.round(resumenJson.body.data.capitalPrestado / 100),
+    );
   });
 
   it('ganancias y pérdidas: el modo todo sigue cuadrando con el resumen del dashboard', async () => {

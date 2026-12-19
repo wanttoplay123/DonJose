@@ -77,7 +77,7 @@ const COLUMNAS_KPI_XLSX: ColumnaXLSX<FilaKPI>[] = [
     titulo: 'Valor',
     ancho: 22,
     formato: (fila) => (fila.esDinero ? 'dinero' : 'entero'),
-    valor: (fila) => fila.valor,
+    valor: (fila) => (fila.esDinero ? aPesos(fila.valor) : fila.valor),
   },
 ];
 
